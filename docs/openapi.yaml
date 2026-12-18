@@ -1,0 +1,4822 @@
+{
+  "openapi": "3.0.3",
+  "info":
+    {
+      "title": "ParikshaHub API",
+      "version": "1.0.0",
+      "description": "Gateway route inventory and core workflow request schemas. Service Zod validators are authoritative for additional fields, responses and role checks.",
+    },
+  "servers": [{ "url": "http://localhost:8080" }],
+  "components":
+    {
+      "securitySchemes":
+        {
+          "bearerAuth":
+            { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" },
+        },
+    },
+  "paths":
+    {
+      "/api/result/me":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_me",
+              "summary": "Me",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/result/me/history":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_me_history",
+              "summary": "Me History",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/result/revisions":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_revisions",
+              "summary": "Revisions",
+              "tags": ["result"],
+              "security": [],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/result/departments/me":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_departments_me",
+              "summary": "Departments Me",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/result/admin/overview":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_admin_overview",
+              "summary": "Admin Overview",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/result/admin/normalisations":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_admin_normalisations",
+              "summary": "Admin Normalisations",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/result/admin/normalisations/{id}":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_admin_normalisations_id",
+              "summary": "Admin Normalisations",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/result/admin/normalisations/recompute":
+        {
+          "post":
+            {
+              "operationId": "post_api_result_admin_normalisations_recompute",
+              "summary": "Admin Normalisations Recompute",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": [],
+                              "properties":
+                                {
+                                  "reason": { "type": "string" },
+                                  "activate": { "type": "boolean" },
+                                  "keyVersions":
+                                    {
+                                      "type": "object",
+                                      "additionalProperties":
+                                        { "type": "string", "format": "uuid" },
+                                    },
+                                  "overrides":
+                                    {
+                                      "type": "array",
+                                      "items":
+                                        {
+                                          "type": "object",
+                                          "properties":
+                                            {
+                                              "shiftId":
+                                                {
+                                                  "type": "string",
+                                                  "format": "uuid",
+                                                },
+                                              "mean": { "type": "number" },
+                                              "stddev": { "type": "number" },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/result/admin/revisions":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_admin_revisions",
+              "summary": "Admin Revisions",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+          "post":
+            {
+              "operationId": "post_api_result_admin_revisions",
+              "summary": "Admin Revisions",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": ["reason"],
+                              "properties":
+                                {
+                                  "reason": { "type": "string" },
+                                  "normalisationId":
+                                    { "type": "string", "format": "uuid" },
+                                  "publishAt":
+                                    { "type": "string", "format": "date-time" },
+                                  "publishNow": { "type": "boolean" },
+                                  "draft": { "type": "boolean" },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/result/admin/revisions/{id}":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_admin_revisions_id",
+              "summary": "Admin Revisions",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/result/admin/revisions/{id}/schedule":
+        {
+          "post":
+            {
+              "operationId": "post_api_result_admin_revisions_id_schedule",
+              "summary": "Admin Revisions Schedule",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/result/admin/revisions/{id}/publish":
+        {
+          "post":
+            {
+              "operationId": "post_api_result_admin_revisions_id_publish",
+              "summary": "Admin Revisions Publish",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/result/admin/revisions/{id}/cancel":
+        {
+          "post":
+            {
+              "operationId": "post_api_result_admin_revisions_id_cancel",
+              "summary": "Admin Revisions Cancel",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/result/admin/merit/rebuild":
+        {
+          "post":
+            {
+              "operationId": "post_api_result_admin_merit_rebuild",
+              "summary": "Admin Merit Rebuild",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/result/admin/merit/reset":
+        {
+          "post":
+            {
+              "operationId": "post_api_result_admin_merit_reset",
+              "summary": "Admin Merit Reset",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/result/admin/read-model/rebuild":
+        {
+          "post":
+            {
+              "operationId": "post_api_result_admin_read_model_rebuild",
+              "summary": "Admin Read model Rebuild",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/result/admin/clock":
+        {
+          "get":
+            {
+              "operationId": "get_api_result_admin_clock",
+              "summary": "Admin Clock",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+          "post":
+            {
+              "operationId": "post_api_result_admin_clock",
+              "summary": "Admin Clock",
+              "tags": ["result"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/notify/receipts":
+        {
+          "post":
+            {
+              "operationId": "post_api_notify_receipts",
+              "summary": "Receipts",
+              "tags": ["notification"],
+              "security": [],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+              "description": "Simulator callback; signed request required by the service.",
+            },
+        },
+      "/api/notify/me":
+        {
+          "get":
+            {
+              "operationId": "get_api_notify_me",
+              "summary": "Me",
+              "tags": ["notification"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/notify/admin/notify":
+        {
+          "post":
+            {
+              "operationId": "post_api_notify_admin_notify",
+              "summary": "Admin Notify",
+              "tags": ["notification"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/notify/admin/overview":
+        {
+          "get":
+            {
+              "operationId": "get_api_notify_admin_overview",
+              "summary": "Admin Overview",
+              "tags": ["notification"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/notify/admin/notifications":
+        {
+          "get":
+            {
+              "operationId": "get_api_notify_admin_notifications",
+              "summary": "Admin Notifications",
+              "tags": ["notification"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/notify/admin/deliveries":
+        {
+          "get":
+            {
+              "operationId": "get_api_notify_admin_deliveries",
+              "summary": "Admin Deliveries",
+              "tags": ["notification"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/notify/admin/deliveries/{id}/retry":
+        {
+          "post":
+            {
+              "operationId": "post_api_notify_admin_deliveries_id_retry",
+              "summary": "Admin Deliveries Retry",
+              "tags": ["notification"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/notify/admin/sweep":
+        {
+          "post":
+            {
+              "operationId": "post_api_notify_admin_sweep",
+              "summary": "Admin Sweep",
+              "tags": ["notification"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/notify/admin/endpoints":
+        {
+          "get":
+            {
+              "operationId": "get_api_notify_admin_endpoints",
+              "summary": "Admin Endpoints",
+              "tags": ["notification"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/notify/admin/endpoints/{departmentId}":
+        {
+          "put":
+            {
+              "operationId": "put_api_notify_admin_endpoints_departmentId",
+              "summary": "Admin Endpoints",
+              "tags": ["notification"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "departmentId",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/pay/obligations/{id}/pay":
+        {
+          "post":
+            {
+              "operationId": "post_api_pay_obligations_id_pay",
+              "summary": "Obligations Pay",
+              "tags": ["payment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": [],
+                              "properties":
+                                {
+                                  "scenario":
+                                    {
+                                      "type": "string",
+                                      "enum":
+                                        [
+                                          "normal",
+                                          "timeout",
+                                          "late",
+                                          "pending",
+                                          "duplicate",
+                                          "fail",
+                                        ],
+                                    },
+                                  "delayMs": { "type": "integer" },
+                                  "lateDelayMs": { "type": "integer" },
+                                  "noCallback": { "type": "boolean" },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/pay/webhooks/gateway":
+        {
+          "post":
+            {
+              "operationId": "post_api_pay_webhooks_gateway",
+              "summary": "Webhooks Gateway",
+              "tags": ["payment"],
+              "security": [],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+              "description": "Simulator callback; signed request required by the service.",
+            },
+        },
+      "/api/pay/reconcile":
+        {
+          "post":
+            {
+              "operationId": "post_api_pay_reconcile",
+              "summary": "Reconcile",
+              "tags": ["payment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/pay/obligations/mine":
+        {
+          "get":
+            {
+              "operationId": "get_api_pay_obligations_mine",
+              "summary": "Obligations Mine",
+              "tags": ["payment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/pay/obligations/by-objection/{objectionId}":
+        {
+          "get":
+            {
+              "operationId": "get_api_pay_obligations_by_objection_objectionId",
+              "summary": "Obligations By objection",
+              "tags": ["payment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "objectionId",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+            },
+        },
+      "/api/pay/obligations/{id}":
+        {
+          "get":
+            {
+              "operationId": "get_api_pay_obligations_id",
+              "summary": "Obligations",
+              "tags": ["payment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+            },
+        },
+      "/api/pay/admin/overview":
+        {
+          "get":
+            {
+              "operationId": "get_api_pay_admin_overview",
+              "summary": "Admin Overview",
+              "tags": ["payment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/pay/admin/reconciliation-runs":
+        {
+          "get":
+            {
+              "operationId": "get_api_pay_admin_reconciliation_runs",
+              "summary": "Admin Reconciliation runs",
+              "tags": ["payment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/pay/admin/obligations":
+        {
+          "get":
+            {
+              "operationId": "get_api_pay_admin_obligations",
+              "summary": "Admin Obligations",
+              "tags": ["payment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/assess/uploads/init":
+        {
+          "post":
+            {
+              "operationId": "post_api_assess_uploads_init",
+              "summary": "Uploads Init",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required":
+                                [
+                                  "hubId",
+                                  "batchKey",
+                                  "centreId",
+                                  "shiftId",
+                                  "fileName",
+                                  "totalSize",
+                                  "checksum",
+                                ],
+                              "properties":
+                                {
+                                  "hubId": { "type": "string" },
+                                  "batchKey": { "type": "string" },
+                                  "centreId":
+                                    { "type": "string", "format": "uuid" },
+                                  "shiftId":
+                                    { "type": "string", "format": "uuid" },
+                                  "fileName": { "type": "string" },
+                                  "totalSize": { "type": "integer" },
+                                  "checksum": { "type": "string" },
+                                  "contentType": { "type": "string" },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/assess/uploads/{id}":
+        {
+          "get":
+            {
+              "operationId": "get_api_assess_uploads_id",
+              "summary": "Uploads",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+            },
+        },
+      "/api/assess/uploads/{id}/parts/{partNumber}":
+        {
+          "put":
+            {
+              "operationId": "put_api_assess_uploads_id_parts_partNumber",
+              "summary": "Uploads Parts",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "path",
+                    "name": "partNumber",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/octet-stream":
+                        { "schema": { "type": "string", "format": "binary" } },
+                    },
+                },
+            },
+        },
+      "/api/assess/uploads/{id}/complete":
+        {
+          "post":
+            {
+              "operationId": "post_api_assess_uploads_id_complete",
+              "summary": "Uploads Complete",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/assess/admin/uploads":
+        {
+          "get":
+            {
+              "operationId": "get_api_assess_admin_uploads",
+              "summary": "Admin Uploads",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/assess/admin/overview":
+        {
+          "get":
+            {
+              "operationId": "get_api_assess_admin_overview",
+              "summary": "Admin Overview",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/assess/admin/keys":
+        {
+          "get":
+            {
+              "operationId": "get_api_assess_admin_keys",
+              "summary": "Admin Keys",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+          "post":
+            {
+              "operationId": "post_api_assess_admin_keys",
+              "summary": "Admin Keys",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": ["shiftId"],
+                              "properties":
+                                {
+                                  "shiftId":
+                                    { "type": "string", "format": "uuid" },
+                                  "notes": { "type": "string" },
+                                  "questions":
+                                    {
+                                      "type": "array",
+                                      "minItems": 150,
+                                      "maxItems": 150,
+                                      "items":
+                                        {
+                                          "type": "object",
+                                          "required": ["questionNo"],
+                                          "properties":
+                                            {
+                                              "questionNo":
+                                                { "type": "integer" },
+                                              "acceptedAnswers":
+                                                {
+                                                  "type": "array",
+                                                  "items":
+                                                    {
+                                                      "type": "string",
+                                                      "enum":
+                                                        ["A", "B", "C", "D"],
+                                                    },
+                                                },
+                                              "dropped": { "type": "boolean" },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/assess/admin/keys/{id}":
+        {
+          "get":
+            {
+              "operationId": "get_api_assess_admin_keys_id",
+              "summary": "Admin Keys",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+          "put":
+            {
+              "operationId": "put_api_assess_admin_keys_id",
+              "summary": "Admin Keys",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/assess/admin/keys/{id}/publish":
+        {
+          "post":
+            {
+              "operationId": "post_api_assess_admin_keys_id_publish",
+              "summary": "Admin Keys Publish",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": ["status"],
+                              "properties":
+                                {
+                                  "status":
+                                    {
+                                      "type": "string",
+                                      "enum": ["PROVISIONAL", "FINAL"],
+                                    },
+                                  "notes": { "type": "string" },
+                                  "crashAfterFirstPage":
+                                    {
+                                      "type": "boolean",
+                                      "description": "Demo-only process crash after committing the first scoring page.",
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/assess/admin/scoring/run":
+        {
+          "post":
+            {
+              "operationId": "post_api_assess_admin_scoring_run",
+              "summary": "Admin Scoring Run",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/assess/admin/sheets":
+        {
+          "get":
+            {
+              "operationId": "get_api_assess_admin_sheets",
+              "summary": "Admin Sheets",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/assess/admin/sheets/{id}":
+        {
+          "get":
+            {
+              "operationId": "get_api_assess_admin_sheets_id",
+              "summary": "Admin Sheets",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/assess/admin/sheets/{id}/resolve":
+        {
+          "post":
+            {
+              "operationId": "post_api_assess_admin_sheets_id_resolve",
+              "summary": "Admin Sheets Resolve",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/assess/admin/sheets/{id}/status":
+        {
+          "post":
+            {
+              "operationId": "post_api_assess_admin_sheets_id_status",
+              "summary": "Admin Sheets Status",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/assess/objections":
+        {
+          "post":
+            {
+              "operationId": "post_api_assess_objections",
+              "summary": "Objections",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": ["keyId", "questionNo", "reason"],
+                              "properties":
+                                {
+                                  "keyId":
+                                    { "type": "string", "format": "uuid" },
+                                  "questionNo": { "type": "integer" },
+                                  "reason": { "type": "string" },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/assess/objections/me":
+        {
+          "get":
+            {
+              "operationId": "get_api_assess_objections_me",
+              "summary": "Objections Me",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/assess/admin/objections":
+        {
+          "get":
+            {
+              "operationId": "get_api_assess_admin_objections",
+              "summary": "Admin Objections",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/assess/admin/objections/{id}/review":
+        {
+          "post":
+            {
+              "operationId": "post_api_assess_admin_objections_id_review",
+              "summary": "Admin Objections Review",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": ["decision", "resolution"],
+                              "properties":
+                                {
+                                  "decision":
+                                    {
+                                      "type": "string",
+                                      "enum": ["UPHELD", "REJECTED"],
+                                    },
+                                  "resolution": { "type": "string" },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/exam/verify/{token}":
+        {
+          "get":
+            {
+              "operationId": "get_api_exam_verify_token",
+              "summary": "Verify",
+              "tags": ["examination"],
+              "security": [],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "token",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+            },
+        },
+      "/api/exam/public/setup":
+        {
+          "get":
+            {
+              "operationId": "get_api_exam_public_setup",
+              "summary": "Public Setup",
+              "tags": ["examination"],
+              "security": [],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/exam/cards/me":
+        {
+          "get":
+            {
+              "operationId": "get_api_exam_cards_me",
+              "summary": "Cards Me",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/exam/cards/{id}/download":
+        {
+          "get":
+            {
+              "operationId": "get_api_exam_cards_id_download",
+              "summary": "Cards Download",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/pdf":
+                            {
+                              "schema":
+                                { "type": "string", "format": "binary" },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+            },
+        },
+      "/api/exam/admin/overview":
+        {
+          "get":
+            {
+              "operationId": "get_api_exam_admin_overview",
+              "summary": "Admin Overview",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/exam/admin/centres":
+        {
+          "get":
+            {
+              "operationId": "get_api_exam_admin_centres",
+              "summary": "Admin Centres",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/exam/admin/centres/{id}/cancel":
+        {
+          "post":
+            {
+              "operationId": "post_api_exam_admin_centres_id_cancel",
+              "summary": "Admin Centres Cancel",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/exam/admin/allocations/run":
+        {
+          "post":
+            {
+              "operationId": "post_api_exam_admin_allocations_run",
+              "summary": "Admin Allocations Run",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": [],
+                              "properties":
+                                { "issueCards": { "type": "boolean" } },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/exam/admin/runs":
+        {
+          "get":
+            {
+              "operationId": "get_api_exam_admin_runs",
+              "summary": "Admin Runs",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/exam/admin/runs/{id}":
+        {
+          "get":
+            {
+              "operationId": "get_api_exam_admin_runs_id",
+              "summary": "Admin Runs",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/exam/admin/cards":
+        {
+          "get":
+            {
+              "operationId": "get_api_exam_admin_cards",
+              "summary": "Admin Cards",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/exam/admin/cards/issue":
+        {
+          "post":
+            {
+              "operationId": "post_api_exam_admin_cards_issue",
+              "summary": "Admin Cards Issue",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": [],
+                              "properties":
+                                {
+                                  "limit": { "type": "integer" },
+                                  "faultFirstAttempts": { "type": "integer" },
+                                  "crashFirstJob":
+                                    {
+                                      "type": "boolean",
+                                      "description": "Demo-only first-job process crash.",
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/exam/admin/cards/retry-failed":
+        {
+          "post":
+            {
+              "operationId": "post_api_exam_admin_cards_retry_failed",
+              "summary": "Admin Cards Retry failed",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/exam/admin/attendance":
+        {
+          "post":
+            {
+              "operationId": "post_api_exam_admin_attendance",
+              "summary": "Admin Attendance",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required":
+                                [
+                                  "centreId",
+                                  "shiftId",
+                                  "candidateId",
+                                  "status",
+                                ],
+                              "properties":
+                                {
+                                  "centreId":
+                                    { "type": "string", "format": "uuid" },
+                                  "shiftId":
+                                    { "type": "string", "format": "uuid" },
+                                  "candidateId":
+                                    { "type": "string", "format": "uuid" },
+                                  "status":
+                                    {
+                                      "type": "string",
+                                      "enum": ["PRESENT", "ABSENT"],
+                                    },
+                                  "markedAt":
+                                    { "type": "string", "format": "date-time" },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+          "get":
+            {
+              "operationId": "get_api_exam_admin_attendance",
+              "summary": "Admin Attendance",
+              "tags": ["examination"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/app/auth/register":
+        {
+          "post":
+            {
+              "operationId": "post_api_app_auth_register",
+              "summary": "Auth Register",
+              "tags": ["application"],
+              "security": [],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": ["email", "password", "name", "dob"],
+                              "properties":
+                                {
+                                  "email": { "type": "string" },
+                                  "password": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "dob": { "type": "string", "format": "date" },
+                                  "phone": { "type": "string" },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/app/auth/login":
+        {
+          "post":
+            {
+              "operationId": "post_api_app_auth_login",
+              "summary": "Auth Login",
+              "tags": ["application"],
+              "security": [],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": ["email", "password"],
+                              "properties":
+                                {
+                                  "email":
+                                    { "type": "string", "format": "email" },
+                                  "password":
+                                    { "type": "string", "format": "password" },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/app/auth/logout":
+        {
+          "post":
+            {
+              "operationId": "post_api_app_auth_logout",
+              "summary": "Auth Logout",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/app/auth/me":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_auth_me",
+              "summary": "Auth Me",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/app/applications/me":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_applications_me",
+              "summary": "Applications Me",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/api/app/applications":
+        {
+          "post":
+            {
+              "operationId": "post_api_app_applications",
+              "summary": "Applications",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/app/applications/{id}":
+        {
+          "patch":
+            {
+              "operationId": "patch_api_app_applications_id",
+              "summary": "Applications",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/app/applications/{id}/preferences":
+        {
+          "put":
+            {
+              "operationId": "put_api_app_applications_id_preferences",
+              "summary": "Applications Preferences",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": ["preferences"],
+                              "properties":
+                                {
+                                  "preferences":
+                                    {
+                                      "type": "array",
+                                      "minItems": 3,
+                                      "maxItems": 3,
+                                      "items":
+                                        {
+                                          "type": "object",
+                                          "required":
+                                            ["districtId", "districtName"],
+                                          "properties":
+                                            {
+                                              "districtId":
+                                                {
+                                                  "type": "string",
+                                                  "format": "uuid",
+                                                },
+                                              "districtName":
+                                                { "type": "string" },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/app/applications/{id}/photo":
+        {
+          "put":
+            {
+              "operationId": "put_api_app_applications_id_photo",
+              "summary": "Applications Photo",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/octet-stream":
+                        { "schema": { "type": "string", "format": "binary" } },
+                    },
+                },
+            },
+        },
+      "/api/app/applications/{id}/submit":
+        {
+          "post":
+            {
+              "operationId": "post_api_app_applications_id_submit",
+              "summary": "Applications Submit",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+              "requestBody":
+                {
+                  "required": false,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/api/app/applications/{id}/history":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_applications_id_history",
+              "summary": "Applications History",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+            },
+        },
+      "/api/app/admin/applications":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_admin_applications",
+              "summary": "Admin Applications",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/app/admin/applications/{id}":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_admin_applications_id",
+              "summary": "Admin Applications",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "id",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/app/admin/candidates/{candidateId}":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_admin_candidates_candidateId",
+              "summary": "Admin Candidates",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "candidateId",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/app/admin/stats":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_admin_stats",
+              "summary": "Admin Stats",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/app/admin/traces/{correlationId}":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_admin_traces_correlationId",
+              "summary": "Admin Traces",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "correlationId",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/app/admin/outbox":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_admin_outbox",
+              "summary": "Admin Outbox",
+              "tags": ["application"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "query",
+                    "name": "limit",
+                    "schema": { "type": "integer", "minimum": 1 },
+                  },
+                  {
+                    "in": "query",
+                    "name": "offset",
+                    "schema": { "type": "integer", "minimum": 0 },
+                  },
+                ],
+            },
+        },
+      "/api/app/public/stats":
+        {
+          "get":
+            {
+              "operationId": "get_api_app_public_stats",
+              "summary": "Public Stats",
+              "tags": ["application"],
+              "security": [],
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Successful operation",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "400": { "description": "Invalid request" },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Access denied" },
+                  "404": { "description": "Resource not found" },
+                  "409": { "description": "Conflicting state or request" },
+                  "503": { "description": "Service unavailable" },
+                },
+            },
+        },
+      "/health":
+        {
+          "get":
+            {
+              "summary": "Aggregate service health",
+              "security": [],
+              "responses":
+                { "200": { "description": "Service health snapshot" } },
+            },
+        },
+      "/sim/pay/state":
+        {
+          "get":
+            {
+              "summary": "Demo simulator state",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+            },
+        },
+      "/sim/pay/reset":
+        {
+          "post":
+            {
+              "summary": "Demo simulator reset",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+              "requestBody":
+                {
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/sim/hub/upload":
+        {
+          "post":
+            {
+              "summary": "Demo simulator upload",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+              "requestBody":
+                {
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/sim/hub/resume":
+        {
+          "post":
+            {
+              "summary": "Demo simulator resume",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+              "requestBody":
+                {
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/sim/hub/jobs":
+        {
+          "get":
+            {
+              "summary": "Demo simulator jobs",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+            },
+        },
+      "/sim/hub/state":
+        {
+          "get":
+            {
+              "summary": "Demo simulator state",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+            },
+        },
+      "/sim/hub/reset":
+        {
+          "post":
+            {
+              "summary": "Demo simulator reset",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+              "requestBody":
+                {
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/sim/vendor/state":
+        {
+          "get":
+            {
+              "summary": "Demo simulator state",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+            },
+        },
+      "/sim/vendor/reset":
+        {
+          "post":
+            {
+              "summary": "Demo simulator reset",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+              "requestBody":
+                {
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/sim/departments/state":
+        {
+          "get":
+            {
+              "summary": "Demo simulator state",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+            },
+        },
+      "/sim/departments/down":
+        {
+          "post":
+            {
+              "summary": "Demo simulator down",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+              "requestBody":
+                {
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/sim/departments/reset":
+        {
+          "post":
+            {
+              "summary": "Demo simulator reset",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+              "requestBody":
+                {
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+            },
+        },
+      "/sim/departments/hook/{code}":
+        {
+          "post":
+            {
+              "summary": "Demo simulator hook/{code}",
+              "description": "Disposable local demonstration only.",
+              "security": [],
+              "responses": { "200": { "description": "Simulator response" } },
+              "requestBody":
+                {
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            { "type": "object", "additionalProperties": true },
+                        },
+                    },
+                },
+              "parameters":
+                [
+                  {
+                    "in": "path",
+                    "name": "code",
+                    "required": true,
+                    "schema": { "type": "string" },
+                  },
+                ],
+            },
+        },
+      "/api/assess/keys/me":
+        {
+          "get":
+            {
+              "summary": "Published answer keys for the authenticated candidate shift",
+              "tags": ["assessment"],
+              "security": [{ "bearerAuth": [] }],
+              "responses":
+                {
+                  "200": { "description": "Key versions and questions" },
+                  "403": { "description": "Candidate authentication required" },
+                },
+            },
+        },
+      "/sim/vendor/config":
+        {
+          "post":
+            {
+              "summary": "Set demo vendor drop rates",
+              "security": [],
+              "requestBody":
+                {
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "properties":
+                                {
+                                  "smsDropRate":
+                                    {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1,
+                                    },
+                                  "whatsappDropRate":
+                                    {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+              "responses":
+                {
+                  "200": { "description": "Updated demo drop rates" },
+                  "403": { "description": "Demo mode only" },
+                },
+            },
+        },
+    },
+}
