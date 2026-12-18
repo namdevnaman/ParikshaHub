@@ -1,0 +1,25 @@
+{
+  "name": "@ph/workers",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@ph/assessment-service": "workspace:*",
+    "@ph/bus": "workspace:*",
+    "@ph/core": "workspace:*",
+    "@ph/db": "workspace:*",
+    "@ph/examination-service": "workspace:*",
+    "@ph/notification-service": "workspace:*",
+    "@ph/result-service": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "tsx": "^4.23.16",
+    "typescript": "5.9.3"
+  }
+}

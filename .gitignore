@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.local
+*.log
+coverage
+.turbo
+.DS_Store
+shots
+.taste-skill
+graphify-out
+scenarios/.artifacts

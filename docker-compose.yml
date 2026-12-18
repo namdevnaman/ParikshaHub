@@ -1,0 +1,173 @@
+name: parikshahub
+x-runtime: &runtime
+  image: parikshahub-local
+  build: .
+  restart: unless-stopped
+  environment: &environment
+    NODE_ENV: development
+    DEMO_MODE: "true"
+    DATABASE_URL: postgres://pariksha:pariksha@postgres:5432/pariksha
+    RABBITMQ_URL: amqp://pariksha:pariksha@rabbitmq:5672
+    REDIS_URL: redis://redis:6379
+    S3_ENDPOINT: http://storage:8333
+    S3_ACCESS_KEY: pariksha
+    S3_SECRET_KEY: pariksha123
+    PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+    APPLICATION_URL: http://application:4001
+    PAYMENT_URL: http://payment:4002
+    EXAMINATION_URL: http://examination:4003
+    ASSESSMENT_URL: http://assessment:4004
+    RESULT_URL: http://result:4005
+    NOTIFICATION_URL: http://notification:4006
+    PAYMENT_SIM_URL: http://payment-sim:4100
+    VENDOR_SIM_URL: http://vendor-sim:4101
+    HUB_SIM_URL: http://hub-sim:4102
+    DEPARTMENT_SIM_URL: http://department-sim:4103
+    WORKERS_URL: http://workers:4110
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    rabbitmq:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    storage:
+      condition: service_started
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pariksha
+      POSTGRES_PASSWORD: pariksha
+      POSTGRES_DB: pariksha
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U pariksha"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: pariksha
+      RABBITMQ_DEFAULT_PASS: pariksha
+    volumes: [rabbit-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, "yes"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  storage:
+    image: chrislusf/seaweedfs@sha256:f26673b1a6c7545d8b68f70513ebe07b71d2c5d1173357039e5b679bcb5ea168
+    command: [server, -dir=/data, -s3, -s3.port=8333]
+    volumes: [storage-data:/data]
+  migrate:
+    <<: *runtime
+    restart: "no"
+    command: [pnpm, "db:migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  application:
+    <<: *runtime
+    command: [node, services/application/dist/index.js]
+  payment:
+    <<: *runtime
+    command: [node, services/payment/dist/index.js]
+  examination:
+    <<: *runtime
+    command: [node, services/examination/dist/index.js]
+  assessment:
+    <<: *runtime
+    command: [node, services/assessment/dist/index.js]
+  result:
+    <<: *runtime
+    command: [node, services/result/dist/index.js]
+  notification:
+    <<: *runtime
+    command: [node, services/notification/dist/index.js]
+  payment-sim:
+    <<: *runtime
+    command: [node, simulators/payment-gateway/dist/index.js]
+  vendor-sim:
+    <<: *runtime
+    command: [node, simulators/vendor-simulator/dist/index.js]
+  hub-sim:
+    <<: *runtime
+    command: [node, simulators/hub-simulator/dist/index.js]
+  department-sim:
+    <<: *runtime
+    command: [node, simulators/department-simulator/dist/index.js]
+  workers:
+    <<: *runtime
+    command: [node, workers/dist/index.js]
+  card-workers:
+    <<: *runtime
+    profiles: [scale]
+    environment:
+      <<: *environment
+      WORKER_QUEUES: q.admit_card.bulk,q.admit_card.high
+      WORKER_MAINTENANCE: "false"
+    command: [node, workers/dist/index.js]
+  scoring-workers:
+    <<: *runtime
+    profiles: [scale]
+    environment:
+      <<: *environment
+      WORKER_QUEUES: q.scan.ingest,q.scoring
+      WORKER_MAINTENANCE: "false"
+    command: [node, workers/dist/index.js]
+  delivery-workers:
+    <<: *runtime
+    profiles: [scale]
+    environment:
+      <<: *environment
+      WORKER_QUEUES: q.notification,q.department.webhook
+      WORKER_MAINTENANCE: "false"
+    command: [node, workers/dist/index.js]
+  gateway:
+    <<: *runtime
+    command: [node, services/gateway/dist/index.js]
+    ports: ["${WEB_PORT:-8080}:8080"]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/health').then(r=>r.json()).then(j=>{if(!j.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 60
+  seed:
+    <<: *runtime
+    restart: "no"
+    environment:
+      <<: *environment
+      PUBLIC_ORIGIN: http://gateway:8080
+      SEED_CANDIDATES: ${SEED_CANDIDATES:-120}
+    command: [pnpm, "db:seed"]
+    depends_on:
+      gateway:
+        condition: service_healthy
+  tools:
+    <<: *runtime
+    profiles: [tools]
+    restart: "no"
+    environment:
+      <<: *environment
+      PUBLIC_ORIGIN: http://gateway:8080
+      SCENARIO_REAL_CRASH: "true"
+    command: [pnpm, test]
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+volumes:
+  postgres-data:
+  rabbit-data:
+  redis-data:
+  storage-data:

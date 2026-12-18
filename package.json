@@ -1,0 +1,44 @@
+{
+  "name": "parikshahub",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.10.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx scripts/dev.ts",
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "start": "node services/gateway/dist/index.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "test": "vitest run --project unit",
+    "test:watch": "vitest --project unit",
+    "test:integration": "vitest run --project integration",
+    "scenario": "tsx scenarios/run.ts",
+    "scenarios": "tsx scenarios/run.ts all",
+    "load": "tsx load-tests/result-lookups.ts",
+    "typecheck": "pnpm build",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/pngjs": "^6.0.5",
+    "drizzle-kit": "^0.31.11",
+    "fast-check": "^5.0.1",
+    "prettier": "^3.6.2",
+    "tsx": "^4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@ph/bus": "workspace:*",
+    "@ph/core": "workspace:*",
+    "@ph/db": "workspace:*",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.4",
+    "pngjs": "^7.0.0",
+    "postgres": "^4.3.0"
+  }
+}
