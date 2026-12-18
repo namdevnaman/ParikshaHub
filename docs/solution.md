@@ -45,7 +45,7 @@ Application owns identity, candidate profiles and application state. Payment own
 
 ## Scenario scope and evidence
 
-A single `pnpm scenarios` invocation passed all 18 scenario IDs on a fresh Docker Compose deployment with 12 seeded candidates and one additional payment-test applicant. Both the admit card and scoring fault scenarios terminated their worker process; Docker restarted it twice. All financial, allocation, scoring and history assertions ran against the live system. These are reduced-scale fixtures, except the separately measured 900,000-candidate planner benchmark.
+A single `pnpm scenarios` invocation passed all 18 scenario IDs on a fresh Docker Compose deployment with 12 seeded candidates and one additional payment-test applicant. Both the admit card and scoring fault scenarios terminated their worker process; Docker restarted it twice. A second clean deployment also passed all 18 Vitest integration tests in 41.97 seconds, independently of the scenario CLI run. All financial, allocation, scoring and history assertions ran against the live system. These are reduced-scale fixtures, except the separately measured 900,000-candidate planner benchmark.
 
 |   # | Scenario                                  | Observed result                                                                                                                                                                                          |
 | --: | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
