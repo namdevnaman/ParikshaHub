@@ -20,7 +20,8 @@
     "scenarios": "tsx scenarios/run.ts all",
     "load": "tsx load-tests/result-lookups.ts",
     "typecheck": "pnpm build",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:scale": "tsx scripts/allocation-scale.ts"
   },
   "devDependencies": {
     "@types/node": "^24.10.0",

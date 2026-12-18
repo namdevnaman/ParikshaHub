@@ -7,3 +7,5 @@ node_modules
 shots
 .taste-skill
 scenarios/.artifacts
+docs/demo-frames
+docs/*.mp4

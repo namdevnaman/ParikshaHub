@@ -20,6 +20,7 @@ import {
   DEFAULT_EXAM_ID,
   conflict,
   getClockOffset,
+  getObjectBuffer,
   hashCanonical,
   makeEvent,
   newId,
@@ -450,8 +451,10 @@ export async function createRevision(input: CreateRevisionInput) {
         shiftId: e.shiftId,
         rank: e.rank,
         rawScore: e.rawScore,
+        rawQuarters: e.rawQuarters,
         normalisedScore: e.normalisedScore,
         wrong: e.wrong,
+        dob: e.dob,
         selected: e.selected,
         departmentId: e.departmentId,
       })),
@@ -540,6 +543,7 @@ export async function publishRevision(
       )
       select
         (select count(*)::int from final_keys where key_id is null) as missing_keys,
+        (select count(*)::int from examination.application_projection p where p.confirmed_at is not null and not exists (select 1 from roster r where r.candidate_id=p.candidate_id)) as unallocated_confirmed,
         (select count(*)::int from roster where status is null) as missing_attendance,
         (select count(*)::int from roster r where r.status = 'PRESENT' and
           (select count(*) from assessment.sheets sh where sh.candidate_id = r.candidate_id and sh.shift_id = r.shift_id and sh.status = 'SCORED') <> 1) as missing_sheets,
@@ -585,7 +589,8 @@ export async function publishRevision(
     await tx.update(normalisations).set({ status: "ACTIVE" }).where(eq(normalisations.id, rev.normalisationId));
     const [updated] = await tx
       .update(resultRevisions)
-      .set({ status: "PUBLISHED", publishedAt: effectiveNow })
+      .set({ status: "PUBLISHED", publishedAt: previous?.publishedAt && new Date(previous.publishedAt).getTime() >= effectiveNow.getTime()
+        ? new Date(new Date(previous.publishedAt).getTime() + 1) : effectiveNow })
       .where(eq(resultRevisions.id, rev.id))
       .returning();
 
@@ -1173,7 +1178,6 @@ export async function rebuildMeritList(input: {
   const stats = await pg()`select shift_id, mean, stddev, candidate_count from result.shift_stats where normalisation_id = ${normId}::uuid`;
   const keyVersions: Record<string, string> = norm.key_versions || {};
   const raw = await loadRawRows(keyVersions);
-  if (!raw.length) throw conflict("No raw scores are available to rebuild the merit list from history");
   const overrides: NormalisationOverride[] = stats.map((s: any) => ({
     shiftId: s.shift_id,
     mean: s.mean,
@@ -1181,11 +1185,12 @@ export async function rebuildMeritList(input: {
   }));
   const depts = await loadDepartments();
   const computed = normaliseScores(raw, depts as DepartmentSpec[], overrides);
-  const checksum = meritChecksumOf(computed.entries);
+  let rebuiltEntries = computed.entries;
+  let checksum = meritChecksumOf(rebuiltEntries);
 
   // Expected checksum comes from the immutable published snapshot if one exists.
   const [revision] = await pg()`
-    select id, revision_no, checksum, status from result.result_revisions
+    select id, revision_no, checksum, status, snapshot_key from result.result_revisions
     where normalisation_id = ${normId}::uuid and status in ('PUBLISHED', 'SUPERSEDED')
     order by revision_no desc limit 1
   `;
@@ -1205,11 +1210,28 @@ export async function rebuildMeritList(input: {
     throw conflict("No published snapshot or existing merit list to compare the rebuild against");
   }
 
+  if (checksum !== expectedChecksum && revision?.snapshot_key) {
+    const snapshot = JSON.parse((await getObjectBuffer(revision.snapshot_key)).toString("utf8"));
+    if (Array.isArray(snapshot.entries) && snapshot.entries.every((e: any) => typeof e.dob === "string" && Number.isInteger(e.rawQuarters))) {
+      const historicalEntries = snapshot.entries.map(mapMeritRow);
+      const historicalChecksum = meritChecksumOf(historicalEntries);
+      if (historicalChecksum === expectedChecksum) {
+        rebuiltEntries = historicalEntries;
+        checksum = historicalChecksum;
+        expectedSource = "immutable result snapshot";
+      }
+    }
+  }
+  if (checksum !== expectedChecksum) {
+    await db().insert(meritRebuilds).values({normalisationId:normId,matched:false,checksum,expectedChecksum});
+    throw conflict("Merit history checksum mismatch; existing entries were preserved");
+  }
+
   await db().transaction(async (tx: any) => {
     await tx.execute(dsql`select pg_advisory_xact_lock(hashtext('result:normalisation'))`);
     await tx.delete(meritEntries).where(eq(meritEntries.normalisationId, normId));
-    for (let i = 0; i < computed.entries.length; i += 1000) {
-      const chunk = computed.entries.slice(i, i + 1000);
+    for (let i = 0; i < rebuiltEntries.length; i += 1000) {
+      const chunk = rebuiltEntries.slice(i, i + 1000);
       await tx.insert(meritEntries).values(
         chunk.map((e) => ({
           normalisationId: normId,
@@ -1238,7 +1260,7 @@ export async function rebuildMeritList(input: {
   return {
     normalisationId: normId,
     normalisationVersion: norm.version,
-    rebuiltEntries: computed.entries.length,
+    rebuiltEntries: rebuiltEntries.length,
     checksum,
     expectedChecksum,
     expectedSource,

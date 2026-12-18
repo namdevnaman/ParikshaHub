@@ -120,12 +120,11 @@ export async function registerConsumers(bus: Bus): Promise<void> {
               )
               .returning({ id: sheets.id });
             if (unflagged.length) {
-              await tx.execute(sql`
-                update assessment.sheets sh set status = 'SCORED'
-                where sh.id = any(${unflagged.map((f:any)=>f.id)}::uuid[])
-                  and exists (select 1 from assessment.scores sc join assessment.answer_keys k on k.id = sc.key_version_id
-                    where sc.sheet_id = sh.id and k.status in ('PROVISIONAL', 'FINAL'))
-              `);
+              await tx.update(sheets).set({ status: "SCORED" }).where(and(
+                inArray(sheets.id, unflagged.map((f: any) => f.id)),
+                sql`exists (select 1 from assessment.scores sc join assessment.answer_keys k on k.id = sc.key_version_id
+                  where sc.sheet_id = ${sheets.id} and k.status in ('PROVISIONAL', 'FINAL'))`
+              ));
               restored = true;
               logger.info(
                 { sheetIds: unflagged.map((f: any) => f.id), candidateId: p.candidateId },

@@ -41,13 +41,16 @@ async function request(
     throw new Error(`${method} ${path} ${r.status}: ${JSON.stringify(data)}`);
   return data;
 }
+const tokens = new Map<string, string>();
 async function login(role: string) {
-  return (
-    await request("/api/app/auth/login", undefined, {
-      email: role + "@pariksha.local",
-      password,
-    })
-  ).token as string;
+  const cached = tokens.get(role);
+  if (cached) return cached;
+  const { token } = await request("/api/app/auth/login", undefined, {
+    email: role + "@pariksha.local",
+    password,
+  });
+  tokens.set(role, token);
+  return token as string;
 }
 async function until<T>(
   fn: () => Promise<T>,
@@ -942,7 +945,7 @@ export const scenarioOrder = [
 ];
 async function main() {
   const arg = process.argv[2] || "all";
-  const ids = arg === "all" ? scenarioOrder : [arg];
+  const ids = arg === "all" ? scenarioOrder : arg.split(",");
   for (const id of ids) {
     if (!scenarios[id])
       throw new Error(

@@ -393,7 +393,7 @@ export async function scoreKeyVersion(
           if (scored) newlyScored++;
         }
       });
-      if (injectCrash) process.kill(process.pid, "SIGKILL");
+      if (injectCrash) process.exit(137);
       if (page.length < pageSize) break;
     }
 

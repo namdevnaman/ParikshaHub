@@ -1048,7 +1048,7 @@ export async function handleAdmitCardJob(payload: CardJobPayload): Promise<void>
   const cardId = claimed.card_id;
   const jobPayload = (claimed.payload || {}) as { correlationId?: string; faultFirstAttempts?: number; crashFirstJob?: boolean };
 
-  if (jobPayload.crashFirstJob && claimed.attempts === 1) process.kill(process.pid, "SIGKILL");
+  if (jobPayload.crashFirstJob && Number(claimed.attempts) === 1) process.exit(137);
   try {
     // Demo-only fault injection: exercises real broker retries for scenario 4.
     if (jobPayload.faultFirstAttempts && claimed.attempts <= jobPayload.faultFirstAttempts) {
