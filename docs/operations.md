@@ -36,7 +36,15 @@ After publishing a 31-candidate revision on the separate container stack, the sa
 |                 20 |      6,675 |        3 |        5 |        8 |      0 |
 |                 50 |      7,212 |        6 |       12 |       18 |      0 |
 
-Every response in this run indicated the revision was published. The test reuses one candidate and exercises a warm cache. The later authoritative revision-pointer validation adds an extra database read. These numbers are a measured baseline preceding that change, and should be refreshed on the final build.
+Every response in this run indicated the revision was published. The test reuses one candidate and exercises a warm cache. The authoritative revision-pointer validation was then added and the warm published test re-run, producing the following final baseline.
+
+| Concurrent clients | Requests/s | p50 (ms) | p95 (ms) | p99 (ms) | Errors |
+| -----------------: | ---------: | -------: | -------: | -------: | -----: |
+|                  5 |      2,845 |        1 |        3 |        6 |      0 |
+|                 20 |      5,225 |        3 |        6 |       10 |      0 |
+|                 50 |      5,581 |        8 |       14 |       22 |      0 |
+
+All 68,347 sampled lookups in these three final stages were published responses. For the independent allocation planner benchmark, `pnpm test:scale` allocated nine lakh candidates against 450 centres with zero unallocated in two deterministic runs (967 and 712 ms), including hash and capacity assertions. This is a CPU benchmark; database and file generation throughput are not included.
 
 ## Cost model
 

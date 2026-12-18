@@ -36,6 +36,7 @@ Password for every seeded account is **Pariksha@2026**.
 
 ```sh
 docker compose run --rm tools pnpm test
+docker compose run --rm tools pnpm test:scale
 docker compose run --rm tools pnpm scenario 1
 docker compose run --rm tools pnpm scenarios
 docker compose run --rm tools pnpm test:integration
@@ -46,7 +47,7 @@ docker compose kill workers
 docker compose up -d workers
 ```
 
-The scenario runner has entry points for all 18 assessment scenarios at demo scale. See the coverage table for measured and pending checks. Use `SCENARIO_SEED` in the tools container to create a separate payment applicant and scan batch, for example `docker compose run --rm -e SCENARIO_SEED=review-01 tools pnpm scenarios`. Test against an isolated demo database. A clean volume is needed to reproduce fault injection from scratch. Compose scenario tools enable real worker process crashes in scenarios 4 and 11. The worker container restarts automatically. Local development uses injected transient failure for cards unless SCENARIO_REAL_CRASH is enabled and a supervising process can restart the worker. The load script runs three five-second concurrency steps and reports actual response counts, percentiles and whether responses came from a published revision. The optional k6 script is in `load-tests/result-lookups.js`.
+All 18 scenario IDs passed in a single run against a fresh 12-candidate Compose seed plus one applicant created by the payment scenario. A separate pure benchmark allocated nine lakh candidates deterministically. See the coverage table for limitations. Use `SCENARIO_SEED` in the tools container to create a separate payment applicant and scan batch, for example `docker compose run --rm -e SCENARIO_SEED=review-01 tools pnpm scenarios`. Test against an isolated demo database. A clean volume is needed to reproduce fault injection from scratch. Use a new Compose project name and unused host port when repeating the full suite, for example `WEB_PORT=8084 SEED_CANDIDATES=12 docker compose -p ph-check-02 up -d` followed by `WEB_PORT=8084 docker compose -p ph-check-02 run --rm tools pnpm scenarios`. Compose scenario tools enable real worker process crashes in scenarios 4 and 11. The worker container restarts automatically. Local development uses injected transient failure for cards unless SCENARIO_REAL_CRASH is enabled and a supervising process can restart the worker. The load script runs three five-second concurrency steps and reports actual response counts, percentiles and whether responses came from a published revision. The optional k6 script is in `load-tests/result-lookups.js`.
 
 To develop outside containers with Node 24/pnpm, start PostgreSQL, RabbitMQ, Redis and S3-compatible storage, copy `.env.example` to `.env` and configure addresses, then run `pnpm install && pnpm build && pnpm dev`. In another terminal run `pnpm db:seed`.
 
@@ -57,4 +58,4 @@ To develop outside containers with Node 24/pnpm, start PostgreSQL, RabbitMQ, Red
 - [Event and queue catalogue](docs/events.md)
 - [Operations and load measurements](docs/operations.md)
 
-Public repository, public live URL and video are pending. This repository is a local development submission. Demo credentials and fault controls must remain limited to a disposable environment.
+The project remains local. The narrated video is available at [docs/parikshahub-demo.mp4](docs/parikshahub-demo.mp4). Public repository and deployment links remain pending. Demo credentials and fault controls must remain limited to a disposable environment.
