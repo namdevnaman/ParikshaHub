@@ -1,5 +1,6 @@
 import React, {
   useEffect,
+  useId,
   useRef,
   useState,
   type FormEvent,
@@ -13,7 +14,6 @@ import {
   CreditCard,
   Ticket,
   ListChecks,
-  Trophy,
   Bell,
   LayoutDashboard,
   LogOut,
@@ -29,6 +29,9 @@ import {
   Gauge,
   Scale,
   Send,
+  X,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import "./styles.css";
 import { formatTimestamp, recordLink } from "./record-format";
@@ -104,6 +107,21 @@ const ACRONYMS: Record<string, string> = {
   api: "API",
   uuid: "ID",
 };
+const KEEP_UPPER = new Set([
+  "SC",
+  "ST",
+  "EWS",
+  "PWD",
+  "OBC",
+  "UR",
+  "PDF",
+  "HUB",
+  "ID",
+  "QR",
+  "URL",
+  "API",
+  "UUID",
+]);
 const human = (key: string) =>
   key.replaceAll("_", "").toLowerCase() === "photokey"
     ? "Photograph"
@@ -111,7 +129,16 @@ const human = (key: string) =>
         .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
         .replaceAll("_", " ")
         .split(" ")
-        .map((w) => ACRONYMS[w.toLowerCase()] || w)
+        .filter((w) => w.toLowerCase() !== "paise")
+        .map(
+          (w) =>
+            ACRONYMS[w.toLowerCase()] ||
+            (KEEP_UPPER.has(w)
+              ? w
+              : /^[A-Z]{2,}$/.test(w)
+                ? w[0] + w.slice(1).toLowerCase()
+                : w),
+        )
         .join(" ")
         .replace(/^./, (c) => c.toUpperCase());
 
@@ -164,6 +191,7 @@ function fmtValue(raw: string | number, key?: string): ReactNode {
         {s.length > 18 ? s.slice(0, 8) + "…" + s.slice(-4) : s}
       </span>
     );
+  if (/^[A-Z][A-Z_]{2,}$/.test(s)) return human(s);
   const link = recordLink(s);
   if (link) {
     if (link.cardId) return <CardDownloadLink id={link.cardId} title={s} />;
@@ -228,6 +256,7 @@ function useData(path: string, revision = 0) {
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
   const request = useRef(0);
+  const previousPath = useRef(path);
   const refresh = async () => {
     const id = ++request.current;
     setLoading(true);
@@ -242,7 +271,10 @@ function useData(path: string, revision = 0) {
     }
   };
   useEffect(() => {
-    setData(null);
+    if (previousPath.current !== path) {
+      previousPath.current = path;
+      setData(null);
+    }
     void refresh();
     return () => {
       ++request.current;
@@ -269,6 +301,7 @@ const positiveStatuses = new Set([
   "APPROVED",
   "UPHELD",
   "PAYMENT_CONFIRMED",
+  "NONE",
 ]);
 const negativeStatuses = new Set([
   "FAILED",
@@ -291,12 +324,27 @@ function Status({ value }: { value: string }) {
     </span>
   );
 }
+const PRIMITIVE = new Set(["string", "number", "boolean"]);
+const isPrimitive = (v: any) => v == null || PRIMITIVE.has(typeof v);
+const OBJECT_SUMMARY_KEYS = [
+  "code",
+  "name",
+  "candidateName",
+  "districtName",
+  "title",
+  "shiftCode",
+  "centreCode",
+  "applicationNo",
+  "rollNumber",
+];
 function Value({
   value,
   fieldKey,
+  compact,
 }: {
   value: any;
   fieldKey?: string;
+  compact?: boolean;
 }): ReactNode {
   if (value == null) return <span className="muted">—</span>;
   if (typeof value === "boolean") return value ? "Yes" : "No";
@@ -319,6 +367,32 @@ function Value({
     return fmtValue(value, fieldKey);
   }
   if (typeof value === "object") {
+    if (Array.isArray(value) && value.every(isPrimitive)) {
+      if (!value.length) return <span className="muted">None</span>;
+      return value
+        .map((v) =>
+          typeof v === "boolean" ? (v ? "Yes" : "No") : String(v ?? "—"),
+        )
+        .join(", ");
+    }
+    if (compact) {
+      if (Array.isArray(value))
+        return (
+          <span className="muted">
+            {value.length} {value.length === 1 ? "item" : "items"}
+          </span>
+        );
+      const summary = OBJECT_SUMMARY_KEYS.map((k) => value[k]).find(
+        (v) => typeof v === "string" || typeof v === "number",
+      );
+      if (summary != null) return String(summary);
+      const count = Object.keys(value).length;
+      return (
+        <span className="muted">
+          {count} {count === 1 ? "field" : "fields"}
+        </span>
+      );
+    }
     const entries = Array.isArray(value)
       ? value.map((v, i) => [String(i), v] as [string, any])
       : Object.entries(value);
@@ -348,8 +422,184 @@ function Value({
   }
   return String(value);
 }
-function Records({ data }: { data: any }) {
+function Fields({ data }: { data: Data | null | undefined }) {
+  const entries = Object.entries(data || {}).filter(
+    ([k, v]) =>
+      v !== undefined &&
+      v !== null &&
+      !(isInternalIdKey(k) && typeof v === "string" && UUID_RE.test(v)),
+  );
+  if (!entries.length) return <p className="muted">No details recorded.</p>;
+  return (
+    <dl className="fields">
+      {entries.map(([k, v]) => (
+        <div key={k}>
+          <dt>{human(k)}</dt>
+          <dd>
+            <Value value={v} fieldKey={k} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+type RecordDetail = { title: string; data: any; record: Data | null };
+type OpenRecord = (title: string, data: any, record?: Data | null) => void;
+type RecordActions = (record: Data, done: () => void) => ReactNode;
+
+function recordTitle(record: Data, fallback = true): string {
+  if (!record || Array.isArray(record))
+    return fallback ? "Record details" : "";
+  for (const k of [
+    "applicationNo",
+    "rollNumber",
+    "candidateName",
+    "name",
+    "code",
+    "shiftCode",
+    "centreCode",
+    "districtName",
+    "title",
+    "email",
+  ]) {
+    const v = record[k];
+    if (typeof v === "string" && v.trim()) return v;
+    if (typeof v === "number") return String(v);
+  }
+  if (!fallback) return "";
+  if (typeof record.id === "string" && record.id)
+    return typeof record.status === "string"
+      ? `${human(record.status)} · ${record.id.slice(0, 8)}…`
+      : `${record.id.slice(0, 8)}…`;
+  return "Record details";
+}
+
+function previewRows(data: Data, count = 3): [string, any][] {
+  return Object.entries(data)
+    .filter(([k, v]) =>
+      v === null
+        ? false
+        : ["string", "number", "boolean"].includes(typeof v) &&
+          !(isInternalIdKey(k) && typeof v === "string" && UUID_RE.test(v)),
+    )
+    .slice(0, count);
+}
+
+function DetailModal({
+  detail,
+  onClose,
+  onOpen,
+  actionsForRecord,
+}: {
+  detail: RecordDetail;
+  onClose: () => void;
+  onOpen: OpenRecord;
+  actionsForRecord?: RecordActions;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !cardRef.current) return;
+      const focusable = Array.from(
+        cardRef.current.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      previous?.focus?.();
+    };
+  }, []);
+  const record = detail.record;
+  const actions =
+    record && actionsForRecord ? actionsForRecord(record, onClose) : null;
+  const status =
+    record && typeof record.status === "string" && /^[A-Z_]{3,}$/.test(record.status)
+      ? record.status
+      : null;
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={cardRef}
+        className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label={detail.title}
+      >
+        <div className="modal-head">
+          <div className="modal-title">
+            <h2>{detail.title}</h2>
+            {status && <Status value={status} />}
+          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            className="icon-btn modal-close"
+            aria-label="Close details"
+            onClick={onClose}
+          >
+            <X size={19} />
+          </button>
+        </div>
+        <div className="modal-body">
+          <Records
+            data={detail.data}
+            onOpen={onOpen}
+            actionsForRecord={actionsForRecord}
+          />
+        </div>
+        {actions && <div className="modal-actions">{actions}</div>}
+      </div>
+    </div>
+  );
+}
+
+function Records({
+  data,
+  onOpen,
+  actionsForRecord,
+}: {
+  data: any;
+  onOpen?: OpenRecord;
+  actionsForRecord?: RecordActions;
+}) {
+  const [detail, setDetail] = useState<RecordDetail | null>(null);
+  const [query, setQuery] = useState("");
+  const open: OpenRecord =
+    onOpen ??
+    ((title, d, record = null) => setDetail({ title, data: d, record }));
   if (data == null) return <p className="muted">No data available.</p>;
+  let content: ReactNode;
   if (Array.isArray(data)) {
     if (!data.length)
       return (
@@ -359,86 +609,279 @@ function Records({ data }: { data: any }) {
           <span>Records will appear here as processing progresses.</span>
         </div>
       );
-    if (typeof data[0] !== "object")
-      return (
+    if (data[0] == null || typeof data[0] !== "object") {
+      content = (
         <ul>
           {data.map((v, i) => (
-            <li key={i}>{String(v)}</li>
+            <li key={i}>
+              <Value value={v} />
+            </li>
           ))}
         </ul>
       );
-    const keys = Object.keys(data[0]);
-    return (
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              {keys.map((k) => (
-                <th key={k}>{human(k)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((r, i) => (
-              <tr key={r.id || i}>
-                {keys.map((k) => (
-                  <td key={k}>
-                    <Value value={r[k]} fieldKey={k} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    } else {
+      const visibleKeys = Object.keys(data[0]).filter((k) => {
+        if (!isInternalIdKey(k)) return true;
+        const sample = data.find((r: Data) => r[k] != null)?.[k];
+        return !(typeof sample === "string" && UUID_RE.test(sample));
+      });
+      const keys = visibleKeys.length
+        ? visibleKeys
+        : Object.keys(data[0]);
+      const q = query.trim().toLowerCase();
+      const rows: Data[] = q
+        ? data.filter((r: Data) =>
+            JSON.stringify(r).toLowerCase().includes(q),
+          )
+        : data;
+      content = (
+        <div className="records-table-wrap">
+          <label className="record-filter">
+            Filter records
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Name, code, status, reference"
+            />
+          </label>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>
+                    <span className="sr-only">Details</span>
+                  </th>
+                  {keys.map((k) => (
+                    <th key={k}>{human(k)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const title = recordTitle(r);
+                  return (
+                    <tr
+                      key={r.id || data.indexOf(r)}
+                      className="record-row"
+                      title={`View ${title}`}
+                      onClick={(e) => {
+                        if (
+                          (e.target as HTMLElement).closest(
+                            "a,summary,.urlval",
+                          )
+                        )
+                          return;
+                        open(title, r, r);
+                      }}
+                    >
+                      <td className="row-action">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={`View details for ${title}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            open(title, r, r);
+                          }}
+                        >
+                          <ChevronRight size={17} />
+                        </button>
+                      </td>
+                      {keys.map((k) => (
+                        <td key={k}>
+                          <Value value={r[k]} fieldKey={k} compact />
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+                {!rows.length && (
+                  <tr>
+                    <td className="muted" colSpan={keys.length + 1}>
+                      No records match “{query}”.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+  } else {
+    // In card view, internal UUID identifiers are noise (names, numbers and
+    // codes identify the record); empty fields are skipped as well.
+    const entries = Object.entries(data).filter(
+      ([key, v]) =>
+        v !== null &&
+        v !== undefined &&
+        v !== "" &&
+        !(isInternalIdKey(key) && typeof v === "string" && UUID_RE.test(v)),
+    );
+    // A paginated list endpoint returns an envelope ({items, total, limit,
+    // offset}); render its table directly instead of a summary card.
+    const PAGINATION_KEYS = new Set([
+      "total",
+      "limit",
+      "offset",
+      "page",
+      "pageSize",
+      "count",
+    ]);
+    const arrayEntries = Object.entries(data).filter(([, v]) =>
+      Array.isArray(v),
+    );
+    const isEnvelope =
+      arrayEntries.length === 1 &&
+      Object.entries(data).every(
+        ([k, v]) =>
+          Array.isArray(v) ||
+          (PAGINATION_KEYS.has(k) &&
+            ["number", "string"].includes(typeof v)),
+      );
+    content = isEnvelope ? (
+      <Records
+        data={arrayEntries[0][1]}
+        onOpen={open}
+        actionsForRecord={actionsForRecord}
+      />
+    ) : entries.length ? (
+      <div className="dash-grid">
+        {entries.map(([key, v]) => {
+          if (Array.isArray(v)) {
+            const peek = v
+              .slice(0, 3)
+              .map((item) =>
+                item && typeof item === "object"
+                  ? recordTitle(item, false)
+                  : String(item),
+              )
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <button
+                type="button"
+                className="summary-card"
+                key={key}
+                onClick={() => open(human(key), v, null)}
+              >
+                <span className="summary-kind">{human(key)}</span>
+                <strong className="stat-value">
+                  {v.length.toLocaleString("en-IN")}
+                </strong>
+                <span className="muted">
+                  {v.length === 1 ? "record" : "records"}
+                </span>
+                {peek && (
+                  <span className="summary-peek" title={peek}>
+                    {peek}
+                  </span>
+                )}
+                <span className="card-cta">
+                  View records <ArrowRight size={15} />
+                </span>
+              </button>
+            );
+          }
+          if (v !== null && typeof v === "object") {
+            const preview = previewRows(v as Data);
+            const visibleFields = Object.entries(v).filter(
+              ([k2, v2]) =>
+                !(
+                  isInternalIdKey(k2) &&
+                  typeof v2 === "string" &&
+                  UUID_RE.test(v2)
+                ),
+            ).length;
+            const extra = visibleFields - preview.length;
+            return (
+              <button
+                type="button"
+                className="summary-card"
+                key={key}
+                onClick={() => open(human(key), v, data as Data)}
+              >
+                <span className="summary-kind">{human(key)}</span>
+                {preview.length > 0 && (
+                  <span className="summary-preview">
+                    {preview.map(([k2, v2]) => (
+                      <span className="summary-row" key={k2}>
+                        <span>{human(k2)}</span>
+                        <strong title={String(v2)}>
+                          <Value value={v2} fieldKey={k2} />
+                        </strong>
+                      </span>
+                    ))}
+                  </span>
+                )}
+                {extra > 0 && (
+                  <span className="muted summary-extra">
+                    +{extra} more {extra === 1 ? "field" : "fields"}
+                  </span>
+                )}
+                <span className="card-cta">
+                  View details <ArrowRight size={15} />
+                </span>
+              </button>
+            );
+          }
+          return (
+            <div className="stat-card" key={key}>
+              <span>{human(key)}</span>
+              <strong
+                className={
+                  typeof v === "number" ? "stat-value" : "stat-text"
+                }
+              >
+                <Value value={v} fieldKey={key} />
+              </strong>
+            </div>
+          );
+        })}
+      </div>
+    ) : (
+      <div className="empty">
+        <FileText size={24} />
+        <strong>Nothing to show yet</strong>
+        <span>Details will appear here once they are recorded.</span>
       </div>
     );
   }
-  // In card view, internal UUID identifiers are noise (names, numbers and
-  // codes identify the record); tables keep them in short form instead.
-  const entries = Object.entries(data).filter(
-    ([key, v]) =>
-      !(isInternalIdKey(key) && typeof v === "string" && UUID_RE.test(v)),
-  );
   return (
-    <div className="record-grid">
-      {entries.map(([key, v]) =>
-        Array.isArray(v) ? (
-          <section className="record-wide" key={key}>
-            <h3>{human(key)}</h3>
-            <Records data={v} />
-          </section>
-        ) : v !== null && typeof v === "object" ? (
-          <section className="record-wide" key={key}>
-            <h3>{human(key)}</h3>
-            <Records data={v} />
-          </section>
-        ) : (
-          <div className="field" key={key}>
-            <span>{human(key)}</span>
-            <strong>
-              <Value value={v} fieldKey={key} />
-            </strong>
-          </div>
-        ),
+    <>
+      {content}
+      {!onOpen && detail && (
+        <DetailModal
+          detail={detail}
+          onClose={() => setDetail(null)}
+          onOpen={open}
+          actionsForRecord={actionsForRecord}
+        />
       )}
-    </div>
+    </>
   );
 }
 function DataPanel({
   path,
   title,
+  revision = 0,
   children,
+  actionsForRecord,
 }: {
   path: string;
   title: string;
+  revision?: number;
   children?: (data: Data, refresh: () => void) => ReactNode;
+  actionsForRecord?: RecordActions;
 }) {
   const [offset, setOffset] = useState(0);
   const [pageSize, setPageSize] = useState(50);
+  const [openPanel, setOpenPanel] = useState(true);
+  const bodyId = useId().replaceAll(":", "");
   const pagePath = offset
     ? `${path}${path.includes("?") ? "&" : "?"}offset=${offset}&limit=${pageSize}`
     : path;
-  const { data, error, loading, refresh } = useData(pagePath);
+  const { data, error, loading, refresh } = useData(pagePath, revision);
   const paginated =
     typeof data?.limit === "number" && typeof data?.offset === "number";
   const count = paginated
@@ -452,33 +895,53 @@ function DataPanel({
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>{title}</h2>
+        <h2 className="panel-heading">
+          <button
+            type="button"
+            className="panel-toggle"
+            aria-expanded={openPanel}
+            aria-controls={bodyId}
+            onClick={() => setOpenPanel(!openPanel)}
+          >
+            <ChevronDown
+              size={18}
+              className={"panel-chevron" + (openPanel ? "" : " collapsed")}
+            />
+            <span className="panel-title">{title}</span>
+          </button>
+        </h2>
         <button
           className="icon-btn"
           title="Refresh"
           aria-label="Refresh"
           onClick={refresh}
           disabled={loading}
+          aria-busy={loading}
         >
           <RefreshCw size={17} />
         </button>
       </div>
-      {error ? (
-        <div className="error" role="alert">
-          {error} <button onClick={refresh}>Retry</button>
-        </div>
-      ) : loading && !data ? (
-        <div className="loading" aria-busy="true">
-          Loading records…
-        </div>
-      ) : data ? (
+      {openPanel && (
+        <div id={bodyId} className="panel-body">
+          {error ? (
+            <div className="error" role="alert">
+              <span>{error}</span>{" "}
+              <button type="button" onClick={refresh}>
+                Retry
+              </button>
+            </div>
+          ) : loading && !data ? (
+            <div className="loading" aria-busy="true" role="status">
+              Loading records…
+            </div>
+          ) : data ? (
         children ? (
           children(data, refresh)
         ) : (
-          <Records data={data} />
+          <Records data={data} actionsForRecord={actionsForRecord} />
         )
       ) : null}
-      {paginated && (
+      {paginated && (count > 0 || Number(data?.total) > 0) && (
         <div className="pagination">
           <button
             disabled={loading || !offset}
@@ -491,9 +954,11 @@ function DataPanel({
           </button>
           <span>
             {count
-              ? `${data!.offset + 1}–${data!.offset + count}`
+              ? `${(data!.offset + 1).toLocaleString("en-IN")}–${(data!.offset + count).toLocaleString("en-IN")}`
               : "0 records"}
-            {typeof data?.total === "number" ? ` of ${data.total}` : ""}
+            {typeof data?.total === "number"
+              ? ` of ${data.total.toLocaleString("en-IN")}`
+              : ""}
           </span>
           <button
             disabled={loading || !hasNext}
@@ -505,6 +970,8 @@ function DataPanel({
             Next
           </button>
         </div>
+          )}
+        </div>
       )}
     </section>
   );
@@ -515,21 +982,36 @@ function Action({
   path,
   body = {},
   refresh,
+  confirm,
+  danger,
+  onDone,
 }: {
   label: string;
   method?: string;
   path: string;
   body?: unknown;
   refresh?: () => void;
+  confirm?: string;
+  danger?: boolean;
+  onDone?: () => void;
 }) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
-    [failed, setFailed] = useState(false);
+    [failed, setFailed] = useState(false),
+    [armed, setArmed] = useState(false);
   return (
     <div className="action">
       <button
+        className={danger ? "danger-btn" : undefined}
         disabled={busy}
+        aria-busy={busy}
+        title={armed ? confirm : undefined}
         onClick={async () => {
+          if (confirm && !armed) {
+            setArmed(true);
+            setMessage("");
+            return;
+          }
           setBusy(true);
           setMessage("");
           try {
@@ -537,16 +1019,23 @@ function Action({
             setFailed(false);
             setMessage("Request accepted.");
             refresh?.();
+            onDone?.();
           } catch (e) {
             setFailed(true);
             setMessage((e as Error).message);
           } finally {
             setBusy(false);
+            setArmed(false);
           }
         }}
       >
-        {busy ? "Working…" : label}
+        {busy ? "Working…" : armed ? `Confirm: ${label}` : label}
       </button>
+      {armed && !busy && (
+        <span className="confirm-hint" role="status">
+          {confirm}
+        </span>
+      )}
       {message && (
         <span role="status" className={failed ? "error" : "success"}>
           {message}
@@ -610,20 +1099,17 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
       <aside className="login-aside">
         <Brand />
         <div>
-          <h1>Applications, examinations and results.</h1>
-          <p>
-            Candidate portal and examination operations for the current
-            recruitment cycle.
-          </p>
+          <h1>Check your application, admit card and result.</h1>
+          <p>Sign in to apply, pay the fee and download your admit card.</p>
           <div className="aside-rule" />
           <div className="aside-item">
-            <ShieldCheck size={22} /> Application and fee status
+            <ShieldCheck size={22} /> Check application and fee payment
           </div>
           <div className="aside-item">
-            <Clock3 size={22} /> Admit card and centre details
+            <Clock3 size={22} /> Download admit card and view centre
           </div>
           <div className="aside-item">
-            <CheckCircle2 size={22} /> Result and selection status
+            <CheckCircle2 size={22} /> Check result and selection status
           </div>
         </div>
         <span className="aside-label">Saptagiri State Recruitment Board</span>
@@ -642,7 +1128,7 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
               ? "Register to start your examination application."
               : mode === "password"
                 ? "For a registered account."
-                : "Opens that user's workspace directly."}
+                : "Select an account to sign in."}
           </p>
           {mode === "pick" ? (
             <>
@@ -657,6 +1143,7 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                     key={u.email}
                     className="user-card"
                     disabled={busyEmail !== null}
+                    aria-busy={busyEmail === u.email}
                     onClick={() => pick(u.email)}
                   >
                     <span className="avatar" aria-hidden="true">
@@ -665,7 +1152,9 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                     <span className="user-card-text">
                       <strong>{u.name}</strong>
                       <span>{u.role}</span>
-                      <span className="mono">{u.email}</span>
+                      <span className="mono">
+                        {busyEmail === u.email ? "Signing in…" : u.email}
+                      </span>
                     </span>
                     <ArrowRight size={16} className="user-card-arrow" />
                   </button>
@@ -692,6 +1181,7 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                       required
                       name="dob"
                       type="date"
+                      autoComplete="bday"
                       max={new Date().toLocaleDateString("en-CA")}
                     />
                   </label>
@@ -700,6 +1190,7 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                     <input
                       name="phone"
                       type="tel"
+                      autoComplete="tel"
                       minLength={8}
                       maxLength={20}
                     />
@@ -735,7 +1226,7 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                   {error}
                 </p>
               )}
-              <button className="primary full" disabled={busy}>
+              <button className="primary full" disabled={busy} aria-busy={busy}>
                 {busy ? "Signing in…" : register ? "Create account" : "Sign in"}
                 <ArrowRight size={17} />
               </button>
@@ -818,10 +1309,15 @@ function ApplicationForm({
   if (app.status === "DRAFT" && !setup)
     return setupError ? (
       <div className="error" role="alert">
-        {setupError} <button onClick={refreshSetup}>Retry</button>
+        <span>{setupError}</span>{" "}
+        <button type="button" onClick={refreshSetup}>
+          Retry
+        </button>
       </div>
     ) : (
-      <div className="loading">Loading district preferences…</div>
+      <div className="loading" aria-busy="true" role="status">
+        Loading district preferences…
+      </div>
     );
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -903,20 +1399,41 @@ function ApplicationForm({
       <div className="application-banner">
         <div>
           <span className="muted">Application reference</span>
-          <h3>{app.applicationNo || app.id}</h3>
+          <h3>
+            {app.applicationNo || (
+              <span className="idval" title={app.id}>
+                {String(app.id).slice(0, 8)}…
+              </span>
+            )}
+          </h3>
         </div>
         <Status value={app.status} />
       </div>
       {app.status !== "DRAFT" && (
-        <Records
-          data={{
-            personal: app.personal,
-            preferences: data.preferences,
-            accessibility: app.accessibility,
-            needsScribe: app.needsScribe,
-            waiverStatus: app.waiverStatus,
-          }}
-        />
+        <section className="application-summary">
+          <h3>Personal details</h3>
+          <Fields data={app.personal} />
+          <h3>District preferences</h3>
+          {data.preferences?.length ? (
+            <ol className="pref-list">
+              {data.preferences.map((p: Data, i: number) => (
+                <li key={p.districtId || i}>
+                  {p.districtName || p.districtId}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="muted">No preferences recorded.</p>
+          )}
+          <h3>Accessibility and fee waiver</h3>
+          <Fields
+            data={{
+              accessibility: app.accessibility,
+              needsScribe: app.needsScribe,
+              waiverStatus: app.waiverStatus,
+            }}
+          />
+        </section>
       )}
       <form onSubmit={save}>
         <div className="form-grid">
@@ -988,7 +1505,12 @@ function ApplicationForm({
           </label>
         </div>
         <div className="form-actions">
-          <button className="primary" disabled={busy} value="save">
+          <button
+            className="primary"
+            disabled={busy}
+            aria-busy={busy}
+            value="save"
+          >
             {busy
               ? "Saving…"
               : app.status === "DRAFT"
@@ -1030,7 +1552,15 @@ async function download(id: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function CardDownloadLink({ id, title }: { id: string; title: string }) {
+function CardDownloadLink({
+  id,
+  title,
+  primary,
+}: {
+  id: string;
+  title: string;
+  primary?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -1038,9 +1568,10 @@ function CardDownloadLink({ id, title }: { id: string; title: string }) {
     <span className="download-link">
       <button
         type="button"
-        className="urlval"
+        className={primary ? "primary" : "urlval"}
         title={title}
         disabled={busy}
+        aria-busy={busy}
         onClick={async () => {
           setBusy(true);
           setError("");
@@ -1157,7 +1688,9 @@ function Candidate({ page }: { page: string }) {
               <div className="payment-row" key={o.id}>
                 <div>
                   <strong>{human(o.purpose)}</strong>
-                  <span>₹{Number(o.amountPaise || 0) / 100}</span>
+                  <span className="muted">
+                    {fmtValue(Number(o.amountPaise || 0), "amountPaise")}
+                  </span>
                 </div>
                 <Status value={o.status} />
                 {o.status === "PENDING" && (
@@ -1192,14 +1725,11 @@ function Candidate({ page }: { page: string }) {
                   )}
                 />
                 {data.active.status === "READY" && (
-                  <button
-                    className="primary"
-                    onClick={() =>
-                      download(data.active.id).catch((e) => alert(e.message))
-                    }
-                  >
-                    Download PDF
-                  </button>
+                  <CardDownloadLink
+                    id={data.active.id}
+                    title="Admit card"
+                    primary
+                  />
                 )}
               </>
             ) : (
@@ -1264,13 +1794,6 @@ function Candidate({ page }: { page: string }) {
     return <DataPanel path="/api/notify/me" title="Notifications" />;
   return (
     <>
-      <div className="welcome">
-        <h2>Your application</h2>
-        <p>
-          Application status, fee payment and admit card details for the current
-          recruitment cycle.
-        </p>
-      </div>
       <DataPanel path="/api/app/applications/me" title="Application status">
         {(data) => (
           <Records
@@ -1281,7 +1804,13 @@ function Candidate({ page }: { page: string }) {
       <DataPanel path="/api/exam/cards/me" title="Admit card status">
         {(data) =>
           data.active ? (
-            <Records data={data.active} />
+            <Records
+              data={Object.fromEntries(
+                Object.entries(data.active).filter(
+                  ([key]) => key !== "downloadUrl",
+                ),
+              )}
+            />
           ) : (
             <div className="empty">Awaiting seat allocation.</div>
           )
@@ -1416,14 +1945,34 @@ function Operation({
   const [selected, setSelected] = useState<Data | null>(null),
     [busy, setBusy] = useState(false),
     [result, setResult] = useState<Data | null>(null),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [openPanel, setOpenPanel] = useState(true);
+  const bodyId = useId().replaceAll(":", "");
   useEffect(() => {
     setSelected(null);
   }, [revision]);
   return (
     <section className="panel">
-      <h2>{title}</h2>
-      <form
+      <div className="panel-head">
+        <h2 className="panel-heading">
+          <button
+            type="button"
+            className="panel-toggle"
+            aria-expanded={openPanel}
+            aria-controls={bodyId}
+            onClick={() => setOpenPanel(!openPanel)}
+          >
+            <ChevronDown
+              size={18}
+              className={"panel-chevron" + (openPanel ? "" : " collapsed")}
+            />
+            <span className="panel-title">{title}</span>
+          </button>
+        </h2>
+      </div>
+      {openPanel && (
+        <div id={bodyId} className="panel-body">
+          <form
         onSubmit={async (event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
@@ -1465,6 +2014,7 @@ function Operation({
           )}
           <button
             disabled={busy || (!!source && !selected)}
+            aria-busy={busy}
             className="primary"
           >
             {busy ? "Submitting…" : title}
@@ -1476,13 +2026,15 @@ function Operation({
           {error}
         </p>
       )}
-      {result && (
-        <>
-          <p className="success" role="status">
-            Request accepted.
-          </p>
-          <Records data={result} />
-        </>
+          {result && (
+            <>
+              <p className="success" role="status">
+                Request accepted.
+              </p>
+              <Records data={result} />
+            </>
+          )}
+        </div>
       )}
     </section>
   );
@@ -1513,7 +2065,8 @@ const shiftsSource: RecordSource = {
   path: "/api/exam/public/setup",
   collection: "shifts",
   label: "Shift",
-  describe: (r) => `${r.code} · ${r.exam_date} · ${r.start_time}`,
+  describe: (r) =>
+    `${r.code} · ${fmtDateOnly(String(r.exam_date || ""))} · ${String(r.start_time || "").slice(0, 5)}`,
 };
 const sheetsSource: RecordSource = {
   path: "/api/assess/admin/sheets",
@@ -1537,7 +2090,7 @@ const normalsSource: RecordSource = {
   collection: "normalisations",
   label: "Normalisation",
   describe: (r) =>
-    `Version ${r.version} · ${human(r.status)} · ${r.candidateCount} candidates`,
+    `Version ${r.version} · ${human(r.status)} · ${Number(r.candidateCount || 0).toLocaleString("en-IN")} candidates`,
 };
 const revisionsSource: RecordSource = {
   path: "/api/result/admin/revisions",
@@ -1554,16 +2107,30 @@ function AnswerResponses({
   name?: string;
   initial?: string;
 }) {
+  const [value, setValue] = useState(initial);
+  const cleaned = value.replace(/\s/g, "").toUpperCase();
+  const charsValid = /^[A-D-]*$/.test(cleaned);
+  const complete = charsValid && cleaned.length === 150;
   return (
     <label>
       Responses (150 characters, A–D or - for blank)
       <textarea
         name={name}
         required
-        defaultValue={initial}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
         rows={4}
         placeholder="ABCD-…"
+        aria-invalid={charsValid ? undefined : true}
       />
+      <span className={complete ? "field-note ok" : "field-note"}>
+        {cleaned.length}/150 characters
+        {charsValid
+          ? complete
+            ? " · ready"
+            : ""
+          : " · use only A–D or -"}
+      </span>
     </label>
   );
 }
@@ -1786,6 +2353,10 @@ function Admin({ page, role }: { page: string; role: string }) {
       )}
       {page === "Admit cards" && (
         <section className="panel">
+          <h2>Issue admit cards</h2>
+          <p className="muted">
+            Issue cards for allocated candidates and retry any that failed.
+          </p>
           <Action
             label="Issue cards"
             path="/api/exam/admin/cards/issue"
@@ -1800,6 +2371,10 @@ function Admin({ page, role }: { page: string; role: string }) {
       )}
       {page === "Reconciliation" && (
         <section className="panel">
+          <h2>Payment reconciliation</h2>
+          <p className="muted">
+            Match gateway payments against candidate fee obligations.
+          </p>
           <Action
             label="Reconcile payments"
             path="/api/pay/reconcile"
@@ -1808,7 +2383,87 @@ function Admin({ page, role }: { page: string; role: string }) {
         </section>
       )}
       {(panels[page] || []).map(([path, title]) => (
-        <DataPanel key={`${path}:${revision}`} path={path} title={title} />
+        <DataPanel
+          key={path}
+          path={path}
+          title={title}
+          revision={revision}
+          actionsForRecord={(record, done) => {
+            if (path.includes("/exam/admin/centres") && record.id) {
+              if (record.status !== "ACTIVE")
+                return (
+                  <span className="muted">
+                    This centre can no longer be cancelled.
+                  </span>
+                );
+              return (
+                <Action
+                  label="Cancel centre"
+                  danger
+                  confirm="Cancel this centre and initiate reallocation."
+                  path={`/api/exam/admin/centres/${record.id}/cancel`}
+                  refresh={refresh}
+                  onDone={done}
+                />
+              );
+            }
+            if (path.includes("/result/admin/revisions") && record.id) {
+              if (!["DRAFT", "SCHEDULED"].includes(record.status))
+                return null;
+              return (
+                <>
+                  <Action
+                    label="Publish revision"
+                    confirm="Publish this result revision to candidates and departments."
+                    path={`/api/result/admin/revisions/${record.id}/publish`}
+                    refresh={refresh}
+                    onDone={done}
+                  />
+                  <Action
+                    label="Cancel revision"
+                    danger
+                    confirm="Cancel this unpublished revision."
+                    path={`/api/result/admin/revisions/${record.id}/cancel`}
+                    refresh={refresh}
+                    onDone={done}
+                  />
+                </>
+              );
+            }
+            if (
+              path.includes("/exam/admin/cards") &&
+              record.candidateId &&
+              record.centre?.id &&
+              record.shift?.id
+            ) {
+              const attendance = (status: string) => ({
+                centreId: record.centre.id,
+                shiftId: record.shift.id,
+                candidateId: record.candidateId,
+                status,
+              });
+              return (
+                <>
+                  <Action
+                    label="Mark present"
+                    path="/api/exam/admin/attendance"
+                    body={attendance("PRESENT")}
+                    refresh={refresh}
+                    onDone={done}
+                  />
+                  <Action
+                    label="Mark absent"
+                    path="/api/exam/admin/attendance"
+                    body={attendance("ABSENT")}
+                    refresh={refresh}
+                    onDone={done}
+                  />
+                </>
+              );
+            }
+            return null;
+          }}
+        />
       ))}
       {page === "Centres" && (
         <Operation
@@ -1854,7 +2509,7 @@ function Admin({ page, role }: { page: string; role: string }) {
         <>
           <Operation
             {...operation}
-            title="Simulate scanning hub upload"
+            title="Upload scanning batch"
             source={cardsSource}
             fields={() => (
               <>
@@ -1882,7 +2537,7 @@ function Admin({ page, role }: { page: string; role: string }) {
                 </label>
                 <AnswerResponses initial={"A".repeat(150)} />
                 <label>
-                  Interrupt after parts (optional failure simulation)
+                  Interrupt upload after parts (optional)
                   <input
                     type="number"
                     min="0"
@@ -2027,6 +2682,10 @@ function Admin({ page, role }: { page: string; role: string }) {
       {page === "Scoring" && (
         <>
           <section className="panel">
+            <h2>Score answer sheets</h2>
+            <p className="muted">
+              Run scoring for every active answer key, or score one key below.
+            </p>
             <Action
               label="Score all active keys"
               path="/api/assess/admin/scoring/run"
@@ -2056,17 +2715,35 @@ function Admin({ page, role }: { page: string; role: string }) {
           fields={(record) => (
             <>
               {record && (
-                <Records
-                  data={{
-                    reason: record.reason,
-                    originalAnswers: record.originalAnswers,
-                    originalDropped: record.originalDropped,
-                  }}
-                />
+                <div className="review-summary">
+                  <p>{record.reason}</p>
+                  <dl>
+                    <div>
+                      <dt>Question</dt>
+                      <dd>{record.questionNo}</dd>
+                    </div>
+                    <div>
+                      <dt>Original answers</dt>
+                      <dd>
+                        <Value
+                          value={record.originalAnswers}
+                          fieldKey="originalAnswers"
+                        />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Dropped</dt>
+                      <dd>{record.originalDropped ? "Yes" : "No"}</dd>
+                    </div>
+                  </dl>
+                </div>
               )}
               <label>
                 Decision
-                <select name="decision">
+                <select name="decision" required defaultValue="">
+                  <option value="" disabled>
+                    Select a decision
+                  </option>
                   <option value="REJECTED">Reject</option>
                   <option value="UPHELD">Uphold</option>
                 </select>
@@ -2218,7 +2895,7 @@ const pageIcons: Record<string, typeof LayoutDashboard> = {
   "Admit cards": Ticket,
   Objections: ListChecks,
   "Review objections": ListChecks,
-  Results: Trophy,
+  Results: ClipboardCheck,
   Notifications: Bell,
   Centres: Building2,
   Allocation: Users,
@@ -2254,6 +2931,14 @@ function App() {
         .finally(() => setInitial(false));
     else setInitial(false);
   }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menu]);
   const login = (u: User) => {
     setUser(u);
     setPage(
@@ -2264,14 +2949,16 @@ function App() {
   };
   if (initial)
     return (
-      <div className="splash">
+      <div className="splash" role="status" aria-busy="true">
+        <h1 className="sr-only">ParikshaHub</h1>
         <Brand />
-        Loading portal…
+        Loading…
       </div>
     );
   if (location.pathname.startsWith("/verify/"))
     return (
       <div className="verify">
+        <h1 className="sr-only">Admit card verification</h1>
         <Brand />
         <DataPanel
           path={"/api/exam/verify/" + location.pathname.split("/").pop()}
@@ -2287,12 +2974,18 @@ function App() {
   const active = pages.includes(page) ? page : pages[0];
   return (
     <div className="shell">
-      <aside className={"sidebar " + (menu ? "open" : "")}>
+      {menu && (
+        <button
+          type="button"
+          className="scrim"
+          aria-label="Close menu"
+          onClick={() => setMenu(false)}
+        />
+      )}
+      <aside id="app-sidebar" className={"sidebar " + (menu ? "open" : "")}>
         <Brand />
         <div className="nav-label">
-          {user.role === "CANDIDATE"
-            ? "Candidate portal"
-            : roleLabel(user.role)}
+          {user.role === "CANDIDATE" ? "Candidate" : roleLabel(user.role)}
         </div>
         <nav>
           {pages.map((p) => {
@@ -2301,6 +2994,7 @@ function App() {
               <button
                 key={p}
                 className={active === p ? "active" : ""}
+                aria-current={active === p ? "page" : undefined}
                 onClick={() => {
                   setPage(p);
                   setMenu(false);
@@ -2313,13 +3007,16 @@ function App() {
           })}
         </nav>
         <div className="sidebar-bottom">
-          <span className="avatar">{user.name?.slice(0, 1) || "P"}</span>
-          <div>
+          <span className="avatar" aria-hidden="true">
+            {initials(user.name || "ParikshaHub")}
+          </span>
+          <div title={user.email}>
             <strong>{user.name}</strong>
             <small>{user.email}</small>
           </div>
           <button
             className="icon-btn"
+            aria-label="Sign out"
             title="Sign out"
             onClick={async () => {
               await api("/api/app/auth/logout", "POST").catch(() => {});
@@ -2336,12 +3033,17 @@ function App() {
           <button
             className="menu-button icon-btn"
             aria-label="Toggle menu"
+            aria-expanded={menu}
+            aria-controls="app-sidebar"
             onClick={() => setMenu(!menu)}
           >
             <Menu />
           </button>
-          <span>
-            Recruitment examination <span className="muted">/</span> {active}
+          <span className="crumb">
+            <span className="crumb-root">
+              Recruitment examination <span className="muted">/</span>{" "}
+            </span>
+            {active}
           </span>
           <span className="portal-tag">{roleLabel(user.role)}</span>
         </header>
@@ -2355,7 +3057,6 @@ function App() {
                   : "Examination operations"}
               </p>
             </div>
-            <span className="environment">Demo environment</span>
           </div>
           {user.role === "CANDIDATE" ? (
             <Candidate key={active} page={active} />
