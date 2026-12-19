@@ -1,8 +1,8 @@
 # ParikshaHub
 
-**Distributed examination and recruitment management platform**
+Distributed examination and recruitment management platform
 
-Built for the Algohire Technologies Software Engineer (Full Stack) take-home assessment. ParikshaHub supports the fictional Saptagiri State Recruitment Board throughout the examination lifecycle, from candidate registration and fee payment to final merit-based selection, result revisions and departmental notifications.
+ParikshaHub is a distributed examination platform developed for the Algohire Technologies Software Engineer (Full Stack) take-home assessment. It supports the fictional Saptagiri State Recruitment Board throughout the examination lifecycle, including applicant registration, payments, allocation, scoring, result publication and final merit-based selection.
 
 The system prioritises financial correctness, capacity-safe seat allocation, durable background jobs, answer-sheet and mark provenance, controlled result releases and failure recovery. It includes a responsive web portal, six independent domain service processes, a gateway, job workers, a message broker, persistent data stores and simulators for the external systems described in the assessment.
 
@@ -20,7 +20,7 @@ The system prioritises financial correctness, capacity-safe seat allocation, dur
 | Public GitHub repository                            | [namdevnaman/ParikshaHub](https://github.com/namdevnaman/ParikshaHub)       |
 | Public deployed URL and external video-sharing link | Pending public release                                                      |
 
-**Latest verification:** 18/18 assessment scenarios, 23/23 integration tests and 11/11 unit tests passed. The published-result load runs recorded 71,095 successful responses with zero errors. An independent planner benchmark allocated 900,000 generated candidates with zero shortages and identical allocation checksums across two runs.
+The latest verification passed all 18 assessment scenarios, 23 integration tests and 11 unit tests. The published-result load runs recorded 71,095 successful responses with zero errors. An independent planner benchmark allocated 900,000 generated candidates with zero shortages and identical allocation checksums across two runs.
 
 The live examination scenarios ran on reduced-size fixtures with up to 121 confirmed applicants. The 900,000-candidate benchmark covers the pure allocation planner. The source repository is public. The running platform is currently a local demonstration.
 
@@ -42,7 +42,14 @@ The live examination scenarios ran on reduced-size fixtures with up to 121 confi
 
 ## Quick start
 
-Install Docker Engine with the Docker Compose plugin. From the repository root, start the complete platform with one command.
+Docker Engine with the Docker Compose plugin is required. Clone the repository and start the platform from the repository root.
+
+```sh
+git clone https://github.com/namdevnaman/ParikshaHub.git
+cd ParikshaHub
+```
+
+One command starts the complete platform.
 
 ```sh
 docker compose up --build -d
@@ -60,7 +67,7 @@ curl http://localhost:8080/health
 
 The health response should contain `ok: true` and `webBuilt: true`. If startup is still progressing, inspect the logs using `docker compose logs -f seed` or the relevant service's logs.
 
-The default database contains:
+The default seed creates the following records.
 
 | Fixture                          | Quantity |
 | -------------------------------- | -------: |
@@ -73,7 +80,7 @@ The default database contains:
 
 The confirmed candidates are eligible for seat allocation and admit-card generation. Result publication becomes available after attendance, answer-sheet ingestion, final-key scoring and normalisation are completed. A newly seeded project can be taken to published results by running the assessment scenario suite.
 
-### Useful configuration
+### Runtime configuration
 
 | Variable                                                  | Default or purpose                                                                |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -96,7 +103,7 @@ The infrastructure uses named volumes. Stop the deployment while preserving its 
 
 ## Demo accounts and portal capabilities
 
-The sign-in screen includes one-click demo access to the displayed roles. Email/password sign-in is also available. Every seeded account uses the demo password **`Pariksha@2026`**. Append `@pariksha.local` to account names in the table.
+The sign-in screen includes one-click demo access to the displayed roles. Email/password sign-in is also available. Every seeded account uses the demo password `Pariksha@2026`. Append `@pariksha.local` to account names in the table.
 
 | Account             | Role                      | Available portal pages and operations                                                                                                                                                                  |
 | ------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -151,7 +158,7 @@ The assessment describes a board that selects approximately 3,200 government emp
 | Results                | Raw score projection, normalisation, merit ranking, departmental assignments, timed publication, revision history and rebuildable result entries                                            |
 | Notifications          | Persisted per-channel sends, delivery receipts, SMS fallback to WhatsApp and signed department delivery with retries                                                                        |
 | Administration         | Role-specific browser workspaces, typed record selection and forms, pagination, status feedback, queue and service visibility                                                               |
-| Operability            | One-command Compose startup, migrations, seeded data, scaleable workers, scenario runner, tests, health endpoints and correlation identifiers                                               |
+| Operability            | One-command Compose startup, migrations, seeded data, scalable workers, scenario runner, tests, health endpoints and correlation identifiers                                                |
 
 ## Architecture and technology stack
 
@@ -413,7 +420,7 @@ WEB_PORT=8084 docker compose -p ph-check run --rm \
 
 The default stage duration is five seconds. Configure `LOAD_DURATION_MS`, `LOAD_EMAIL`, `LOAD_CONCURRENCY` and `LOAD_CANDIDATES` as required. The result includes successful response counts, distinct candidates, requests per second, p50/p95/p99 latencies and errors. See the [three-shift fixture and outage reproduction procedure](docs/operations.md#reproducing-the-three-shift-fixture) for a more targeted normalisation and availability test.
 
-### What the automated tests assert
+### Test coverage
 
 - Unit and generated-case tests check scoring rules, incomplete keys, scoring conservation, deterministic allocation, capacity/accessibility constraints, normalisation, file pack/unpack and record formatting.
 - The live suite checks actual service and database outcomes for all 18 assessment scenarios, complete candidate/cohort identity and publication, authentication, payment ownership and role restrictions.
@@ -424,28 +431,28 @@ The default stage duration is five seconds. Configure `LOAD_DURATION_MS`, `LOAD_
 
 The 2026-12-19 multi-shift integration run used 121 confirmed applicants, distributed as 41 in S1, 40 in S2 and 40 in S3. All 23 tests passed in 55.44 seconds, including the 18 numbered assessment scenarios and five portal/cohort regression tests.
 
-|   # | PDF scenario                                        | Status and measured evidence                                                                                     |
-| --: | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-|   1 | Payment timeout and delayed duplicate callback      | **Pass** — one successful charge after concurrent requests and duplicate callbacks.                              |
-|   2 | Deterministic allocation for 900,000 applicants     | **Pass** — live database allocation assertions and separate pure planner test at 900,000.                        |
-|   3 | Centre cancellation and reallocation                | **Pass** — affected seats moved, old cards invalidated and unaffected allocations preserved.                     |
-|   4 | Background admit-card worker killed                 | **Pass** — real worker restart, stale-claim recovery and no duplicate ready cards in the fixture.                |
-|   5 | Candidate updates photo after card generation       | **Pass** — urgent replacement card and invalid previous QR.                                                      |
-|   6 | Concurrent candidate PDF downloads                  | **Pass** — 30 authenticated concurrent downloads, plus rejection of an unrelated candidate.                      |
-|   7 | Broken/resumed scan upload and repeated batch       | **Pass** — interrupted parts resumed and identical cross-hub sheet bytes deduplicated.                           |
-|   8 | Unreadable sheets sent for human review             | **Pass** — unreadable sheet entered review and was resolved.                                                     |
-|   9 | Paid objections and one refund                      | **Pass** — objection fee paid, upheld and refunded with one successful refund.                                   |
-|  10 | Revised key, dropped question and rescoring         | **Pass** — raw score changed from 150.00 to 146.25 in the scenario and a new normalisation version was computed. |
-|  11 | Worker crashes halfway through rescoring            | **Pass** — real committed-page crash and retry, with one score per sheet/key pair.                               |
-|  12 | Scheduled result publication and isolated read path | **Pass** — no early publication, effective-clock release and successful separate scoring-outage lookup tests.    |
-|  13 | SMS silent drop and alternative channel             | **Pass** — forced SMS drop followed by delivered WhatsApp fallback.                                              |
-|  14 | Corrected revision and a department outage          | **Pass** — 88 ranks changed, 41 scores changed, two department selections changed and delayed webhook retried.   |
-|  15 | Out-of-order offline attendance                     | **Pass** — stale mark ignored, absent sheet flagged and restored after updated attendance.                       |
-|  16 | Corrupt sheet image                                 | **Pass** — quarantined, left unscored and resolved by review.                                                    |
-|  17 | Event shape evolves                                 | **Pass** — additive v2 event and duplicate identity handled by the existing consumer.                            |
-|  18 | Deleted merit list rebuilt                          | **Pass** — regenerated merit entries matched the published checksum.                                             |
+|   # | Assessment scenario                                 | Result | Observed evidence                                                                                     |
+| --: | --------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+|   1 | Payment timeout and delayed duplicate callback      | Passed | One successful charge after concurrent requests and duplicate callbacks.                              |
+|   2 | Deterministic allocation for 900,000 applicants     | Passed | Live database allocation assertions and separate pure planner test at 900,000.                        |
+|   3 | Centre cancellation and reallocation                | Passed | Affected seats moved, old cards invalidated and unaffected allocations preserved.                     |
+|   4 | Background admit-card worker killed                 | Passed | Real worker restart, stale-claim recovery and no duplicate ready cards in the fixture.                |
+|   5 | Candidate updates photo after card generation       | Passed | Urgent replacement card and invalid previous QR.                                                      |
+|   6 | Concurrent candidate PDF downloads                  | Passed | 30 authenticated concurrent downloads, plus rejection of an unrelated candidate.                      |
+|   7 | Broken/resumed scan upload and repeated batch       | Passed | Interrupted parts resumed and identical cross-hub sheet bytes deduplicated.                           |
+|   8 | Unreadable sheets sent for human review             | Passed | Unreadable sheet entered review and was resolved.                                                     |
+|   9 | Paid objections and one refund                      | Passed | Objection fee paid, upheld and refunded with one successful refund.                                   |
+|  10 | Revised key, dropped question and rescoring         | Passed | Raw score changed from 150.00 to 146.25 in the scenario and a new normalisation version was computed. |
+|  11 | Worker crashes halfway through rescoring            | Passed | Real committed-page crash and retry, with one score per sheet/key pair.                               |
+|  12 | Scheduled result publication and isolated read path | Passed | No early publication, effective-clock release and successful separate scoring-outage lookup tests.    |
+|  13 | SMS silent drop and alternative channel             | Passed | Forced SMS drop followed by delivered WhatsApp fallback.                                              |
+|  14 | Corrected revision and a department outage          | Passed | 88 ranks changed, 41 scores changed, two department selections changed and delayed webhook retried.   |
+|  15 | Out-of-order offline attendance                     | Passed | Stale mark ignored, absent sheet flagged and restored after updated attendance.                       |
+|  16 | Corrupt sheet image                                 | Passed | Quarantined, left unscored and resolved by review.                                                    |
+|  17 | Event shape evolves                                 | Passed | Additive v2 event and duplicate identity handled by the existing consumer.                            |
+|  18 | Deleted merit list rebuilt                          | Passed | Regenerated merit entries matched the published checksum.                                             |
 
-These pass results represent reduced live fixtures and accelerated scenario time. The PDF's full-volume card, scan, objection, scoring and notification workloads remain unverified.
+These results represent reduced live fixtures and accelerated scenario time. The PDF's full-volume card, scan, objection, scoring and notification workloads remain unverified.
 
 ### Additional verification summary
 
@@ -538,7 +545,7 @@ When a failure happens, preserve the durable business record, identify the downs
 
 ### Rough monthly cost estimate
 
-The operations model uses illustrative assumptions rather than a realised infrastructure bill. A single demo host and disk total about **$19.40/month** under the assumed rates. An indicative larger deployment subtotal of **$240.30/month** accounts for four compute instances, 540 GB of primary object storage and a release-month egress volume. Database HA, replicated broker and cache, backups, monitoring, additional workers and SMS/WhatsApp costs require separate pricing and capacity tests.
+The operations model uses illustrative assumptions rather than a realised infrastructure bill. A single demo host and disk total about $19.40/month under the assumed rates. An indicative larger deployment subtotal of $240.30/month accounts for four compute instances, 540 GB of primary object storage and a release-month egress volume. Database HA, replicated broker and cache, backups, monitoring, additional workers and SMS/WhatsApp costs require separate pricing and capacity tests.
 
 ## Repository structure and documentation
 
@@ -583,7 +590,7 @@ parikshahub/
 | Public live deployment with demo data                                                                                     | Local Docker portal available, public hosting pending                         |
 | Walkthrough video and public sharing link                                                                                 | [Local narrated walkthrough](docs/parikshahub-demo.mp4), sharing link pending |
 
-### Useful implementation entry points
+### Source references
 
 - [Scenario runner](scenarios/run.ts)
 - [Live integration tests](tests/live.integration.test.ts) and [unit/property tests](tests/core.unit.test.ts)
