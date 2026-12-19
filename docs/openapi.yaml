@@ -1403,6 +1403,7 @@
           "post":
             {
               "operationId": "post_api_pay_obligations_id_pay",
+              "description": "Candidates may pay their own obligations. Finance officers and examination administrators may operate authorised payments.",
               "summary": "Obligations Pay",
               "tags": ["payment"],
               "security": [{ "bearerAuth": [] }],
@@ -1573,6 +1574,7 @@
           "get":
             {
               "operationId": "get_api_pay_obligations_mine",
+              "description": "Returns the signed-in candidate’s own fee obligations.",
               "summary": "Obligations Mine",
               "tags": ["payment"],
               "security": [{ "bearerAuth": [] }],
@@ -1607,6 +1609,7 @@
           "get":
             {
               "operationId": "get_api_pay_obligations_by_objection_objectionId",
+              "description": "Candidates may read their own objection payment. Finance, examination administrators and helpdesk staff have operational read access.",
               "summary": "Obligations By objection",
               "tags": ["payment"],
               "security": [{ "bearerAuth": [] }],
@@ -1650,6 +1653,7 @@
           "get":
             {
               "operationId": "get_api_pay_obligations_id",
+              "description": "Candidates may read their own obligation. Finance, examination administrators and helpdesk staff have operational read access.",
               "summary": "Obligations",
               "tags": ["payment"],
               "security": [{ "bearerAuth": [] }],
