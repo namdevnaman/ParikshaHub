@@ -3,7 +3,7 @@ import { PNG } from "pngjs";
 import { pg, closeDb } from "@ph/db";
 import { env, makeEvent } from "@ph/core";
 import { Bus } from "@ph/bus";
-const base = env().PUBLIC_ORIGIN;
+const base = process.env.SCENARIO_BASE_URL || env().PUBLIC_ORIGIN;
 const password = "Pariksha@2026";
 const seed = process.env.SCENARIO_SEED || "demo";
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));

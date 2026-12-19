@@ -174,6 +174,11 @@ app.disable("x-powered-by");
 
 app.get("/health", async (_req, res) => {
   const payload = await healthPayload();
+  const readyFile = process.env.DEMO_READY_FILE;
+  if (readyFile && (!existsSync(readyFile) || !payload.ok)) {
+    res.status(503).json({ ...payload, ok: false, message: "Initialising the demonstration environment" });
+    return;
+  }
   res.status(200).json(payload);
 });
 

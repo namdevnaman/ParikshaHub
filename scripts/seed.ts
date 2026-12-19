@@ -20,7 +20,7 @@ import {
  */
 
 const EXAM_ID = env().EXAM_ID || DEFAULT_EXAM_ID;
-const BASE = env().PUBLIC_ORIGIN;
+const BASE = process.env.SEED_BASE_URL || env().PUBLIC_ORIGIN;
 const PASSWORD = "Pariksha@2026";
 const SEED_CANDIDATES = Math.max(0, Number(env().SEED_CANDIDATES || 0));
 
@@ -490,14 +490,14 @@ async function runPool<T, R>(items: T[], concurrency: number, fn: (item: T, inde
   return results;
 }
 
-async function main(): Promise<void> {
+export async function seedDemo(closeConnection = true): Promise<void> {
   log(`seed starting (exam ${EXAM_ID}, gateway ${BASE}, SEED_CANDIDATES=${SEED_CANDIDATES})`);
   const { districtIds, deptIds } = await seedReferenceData();
   await seedStaff(deptIds);
 
   if (!SEED_CANDIDATES) {
     log("SEED_CANDIDATES=0; skipping candidate population");
-    await closeDb();
+    if (closeConnection) await closeDb();
     return;
   }
 
@@ -523,10 +523,10 @@ async function main(): Promise<void> {
   const outcomes = await runPool(items, 8, (i) => ensureConfirmedCandidate(i, districtIds));
   const confirmed = outcomes.filter((o) => o === "confirmed").length;
   log(`seeded candidates: ${outcomes.length} (${confirmed} newly confirmed, ${outcomes.length - confirmed} already) in ${((Date.now() - started) / 1000).toFixed(1)}s`);
-  await closeDb();
+  if (closeConnection) await closeDb();
 }
 
-main().catch(async (err) => {
+if (process.argv[1]?.endsWith("scripts/seed.ts") || process.argv[1]?.endsWith("scripts/seed.js")) seedDemo().catch(async (err) => {
   // eslint-disable-next-line no-console
   console.error("[seed] failed", err);
   await closeDb().catch(() => undefined);

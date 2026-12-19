@@ -1,7 +1,9 @@
 name: parikshahub
 x-runtime: &runtime
   image: parikshahub-local
-  build: .
+  build:
+    context: .
+    target: workspace
   restart: unless-stopped
   environment: &environment
     NODE_ENV: development
