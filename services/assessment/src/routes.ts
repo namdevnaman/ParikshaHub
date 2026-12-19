@@ -928,8 +928,17 @@ export function createRouter(bus: Bus): Router {
       const where = ["true"];
       const params: any[] = [];
       if (req.query.status) {
-        params.push(String(req.query.status));
-        where.push(`s.status = $${params.length}`);
+        const statuses = String(req.query.status)
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (statuses.length) {
+          const placeholders = statuses.map((s) => {
+            params.push(s);
+            return `$${params.length}`;
+          });
+          where.push(`s.status in (${placeholders.join(", ")})`);
+        }
       }
       if (req.query.shiftId) {
         params.push(String(req.query.shiftId));

@@ -106,6 +106,8 @@ const ACRONYMS: Record<string, string> = {
   dob: "Date of birth",
   api: "API",
   uuid: "ID",
+  sms: "SMS",
+  whatsapp: "WhatsApp",
 };
 const KEEP_UPPER = new Set([
   "SC",
@@ -144,6 +146,8 @@ const human = (key: string) =>
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_GLOBAL_RE =
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const isInternalIdKey = (key: string) =>
   key === "id" || /(^|[^a-z])id$/i.test(key) || /Id$/.test(key);
 
@@ -207,6 +211,12 @@ function fmtValue(raw: string | number, key?: string): ReactNode {
       </a>
     );
   }
+  // Storage paths and keys often embed UUIDs or content hashes; show a short
+  // readable fragment and keep the full value in the tooltip.
+  const short = s
+    .replace(UUID_GLOBAL_RE, (m) => m.slice(0, 8) + "…")
+    .replace(/\b[0-9a-f]{24,}\b/gi, (m) => m.slice(0, 8) + "…");
+  if (short !== s) return <span title={s}>{short}</span>;
   return s;
 }
 async function api(path: string, method = "GET", body?: unknown) {
@@ -245,8 +255,11 @@ async function api(path: string, method = "GET", body?: unknown) {
           )
           .join("; ")
       : "";
-    throw new Error(
-      details || error?.message || `Request failed (${response.status})`,
+    throw Object.assign(
+      new Error(
+        details || error?.message || `Request failed (${response.status})`,
+      ),
+      { status: response.status },
     );
   }
   return response.json();
@@ -254,6 +267,7 @@ async function api(path: string, method = "GET", body?: unknown) {
 function useData(path: string, revision = 0) {
   const [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
+    [status, setStatus] = useState(0),
     [loading, setLoading] = useState(true);
   const request = useRef(0);
   const previousPath = useRef(path);
@@ -263,9 +277,15 @@ function useData(path: string, revision = 0) {
     setError("");
     try {
       const result = await api(path);
-      if (id === request.current) setData(result);
+      if (id === request.current) {
+        setData(result);
+        setStatus(0);
+      }
     } catch (e) {
-      if (id === request.current) setError((e as Error).message);
+      if (id === request.current) {
+        setError((e as Error).message);
+        setStatus((e as { status?: number }).status || 0);
+      }
     } finally {
       if (id === request.current) setLoading(false);
     }
@@ -280,10 +300,11 @@ function useData(path: string, revision = 0) {
       ++request.current;
     };
   }, [path, revision]);
-  return { data, error, loading, refresh };
+  return { data, error, loading, refresh, status };
 }
 const positiveStatuses = new Set([
   "READY",
+  "VALID",
   "PAID",
   "FINAL",
   "CONFIRMED",
@@ -369,11 +390,24 @@ function Value({
   if (typeof value === "object") {
     if (Array.isArray(value) && value.every(isPrimitive)) {
       if (!value.length) return <span className="muted">None</span>;
-      return value
+      const listed = value
         .map((v) =>
           typeof v === "boolean" ? (v ? "Yes" : "No") : String(v ?? "—"),
         )
         .join(", ");
+      if (listed.length > 80)
+        return (
+          <span title={listed.length > 600 ? listed.slice(0, 600) + "…" : listed}>
+            {value
+              .slice(0, 5)
+              .map((v) =>
+                typeof v === "boolean" ? (v ? "Yes" : "No") : String(v ?? "—"),
+              )
+              .join(", ")}{" "}
+            … ({value.length.toLocaleString("en-IN")} items)
+          </span>
+        );
+      return listed;
     }
     if (compact) {
       if (Array.isArray(value))
@@ -588,10 +622,14 @@ function Records({
   data,
   onOpen,
   actionsForRecord,
+  columns,
+  empty,
 }: {
   data: any;
   onOpen?: OpenRecord;
   actionsForRecord?: RecordActions;
+  columns?: string[];
+  empty?: ReactNode;
 }) {
   const [detail, setDetail] = useState<RecordDetail | null>(null);
   const [query, setQuery] = useState("");
@@ -603,11 +641,13 @@ function Records({
   if (Array.isArray(data)) {
     if (!data.length)
       return (
-        <div className="empty">
-          <FileText size={24} />
-          <strong>No records yet</strong>
-          <span>Records will appear here as processing progresses.</span>
-        </div>
+        empty ?? (
+          <div className="empty">
+            <FileText size={24} />
+            <strong>No records yet</strong>
+            <span>Records will appear here as processing progresses.</span>
+          </div>
+        )
       );
     if (data[0] == null || typeof data[0] !== "object") {
       content = (
@@ -625,9 +665,13 @@ function Records({
         const sample = data.find((r: Data) => r[k] != null)?.[k];
         return !(typeof sample === "string" && UUID_RE.test(sample));
       });
-      const keys = visibleKeys.length
+      let keys = visibleKeys.length
         ? visibleKeys
         : Object.keys(data[0]);
+      if (columns?.length) {
+        const preferred = columns.filter((k) => keys.includes(k));
+        if (preferred.length) keys = preferred;
+      }
       const q = query.trim().toLowerCase();
       const rows: Data[] = q
         ? data.filter((r: Data) =>
@@ -744,10 +788,21 @@ function Records({
         data={arrayEntries[0][1]}
         onOpen={open}
         actionsForRecord={actionsForRecord}
+        columns={columns}
+        empty={empty}
       />
     ) : entries.length ? (
       <div className="dash-grid">
         {entries.map(([key, v]) => {
+          if (Array.isArray(v) && !v.length)
+            return (
+              <div className="stat-card" key={key}>
+                <span>{human(key)}</span>
+                <strong className="stat-text">
+                  <span className="muted">None</span>
+                </strong>
+              </div>
+            );
           if (Array.isArray(v)) {
             const peek = v
               .slice(0, 3)
@@ -867,12 +922,16 @@ function DataPanel({
   revision = 0,
   children,
   actionsForRecord,
+  columns,
+  empty,
 }: {
   path: string;
   title: string;
   revision?: number;
   children?: (data: Data, refresh: () => void) => ReactNode;
   actionsForRecord?: RecordActions;
+  columns?: string[];
+  empty?: ReactNode;
 }) {
   const [offset, setOffset] = useState(0);
   const [pageSize, setPageSize] = useState(50);
@@ -881,7 +940,9 @@ function DataPanel({
   const pagePath = offset
     ? `${path}${path.includes("?") ? "&" : "?"}offset=${offset}&limit=${pageSize}`
     : path;
-  const { data, error, loading, refresh } = useData(pagePath, revision);
+  const { data, error, loading, refresh, status } = useData(pagePath, revision);
+  const retryable =
+    status === 0 || status >= 500 || status === 408 || status === 429;
   const paginated =
     typeof data?.limit === "number" && typeof data?.offset === "number";
   const count = paginated
@@ -925,10 +986,15 @@ function DataPanel({
         <div id={bodyId} className="panel-body">
           {error ? (
             <div className="error" role="alert">
-              <span>{error}</span>{" "}
-              <button type="button" onClick={refresh}>
-                Retry
-              </button>
+              <span>{error}</span>
+              {retryable && (
+                <>
+                  {" "}
+                  <button type="button" onClick={refresh}>
+                    Retry
+                  </button>
+                </>
+              )}
             </div>
           ) : loading && !data ? (
             <div className="loading" aria-busy="true" role="status">
@@ -938,7 +1004,12 @@ function DataPanel({
         children ? (
           children(data, refresh)
         ) : (
-          <Records data={data} actionsForRecord={actionsForRecord} />
+          <Records
+            data={data}
+            actionsForRecord={actionsForRecord}
+            columns={columns}
+            empty={empty}
+          />
         )
       ) : null}
       {paginated && (count > 0 || Number(data?.total) > 0) && (
@@ -1130,6 +1201,63 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                 ? "For a registered account."
                 : "Select an account to sign in."}
           </p>
+          <div className="login-links">
+            {mode === "pick" && (
+              <>
+                <button
+                  className="text-btn"
+                  onClick={() => {
+                    setMode("password");
+                    setError("");
+                  }}
+                >
+                  Sign in with email &amp; password
+                </button>
+                <button
+                  className="text-btn"
+                  onClick={() => {
+                    setMode("register");
+                    setError("");
+                  }}
+                >
+                  New candidate? Create an account
+                </button>
+              </>
+            )}
+            {mode === "password" && (
+              <>
+                <button
+                  className="text-btn"
+                  onClick={() => {
+                    setMode("pick");
+                    setError("");
+                  }}
+                >
+                  Back to user list
+                </button>
+                <button
+                  className="text-btn"
+                  onClick={() => {
+                    setMode("register");
+                    setError("");
+                  }}
+                >
+                  New candidate? Create an account
+                </button>
+              </>
+            )}
+            {register && (
+              <button
+                className="text-btn"
+                onClick={() => {
+                  setMode("pick");
+                  setError("");
+                }}
+              >
+                Back to sign in
+              </button>
+            )}
+          </div>
           {mode === "pick" ? (
             <>
               {error && (
@@ -1227,40 +1355,17 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                 </p>
               )}
               <button className="primary full" disabled={busy} aria-busy={busy}>
-                {busy ? "Signing in…" : register ? "Create account" : "Sign in"}
+                {busy
+                  ? register
+                    ? "Creating account…"
+                    : "Signing in…"
+                  : register
+                    ? "Create account"
+                    : "Sign in"}
                 <ArrowRight size={17} />
               </button>
             </form>
           )}
-          <div className="login-links">
-            {mode !== "pick" && (
-              <button
-                className="text-btn"
-                onClick={() => {
-                  setMode("pick");
-                  setError("");
-                }}
-              >
-                Back to user list
-              </button>
-            )}
-            {mode === "pick" && (
-              <button className="text-btn" onClick={() => setMode("password")}>
-                Sign in with email &amp; password instead
-              </button>
-            )}
-            <button
-              className="text-btn"
-              onClick={() => {
-                setMode(register ? "pick" : "register");
-                setError("");
-              }}
-            >
-              {register
-                ? "Back to sign in"
-                : "New candidate? Create an account"}
-            </button>
-          </div>
         </div>
       </main>
     </div>
@@ -1666,6 +1771,14 @@ function ObjectionForm({
 }
 function Candidate({ page }: { page: string }) {
   const [objectionRevision, setObjectionRevision] = useState(0);
+  const payTimers = useRef<number[]>([]);
+  useEffect(() => {
+    const timers = payTimers;
+    return () => {
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+    };
+  }, [page]);
   if (page === "Application")
     return (
       <DataPanel path="/api/app/applications/me" title="Application details">
@@ -1698,6 +1811,14 @@ function Candidate({ page }: { page: string }) {
                     label="Pay fee"
                     path={"/api/pay/obligations/" + o.id + "/pay"}
                     refresh={refresh}
+                    onDone={() => {
+                      // The gateway confirms asynchronously; re-check after
+                      // its callback has been applied.
+                      payTimers.current.forEach(clearTimeout);
+                      payTimers.current = [700, 2200].map((ms) =>
+                        window.setTimeout(refresh, ms),
+                      );
+                    }}
                   />
                 )}
               </div>
@@ -1717,13 +1838,6 @@ function Candidate({ page }: { page: string }) {
           <>
             {data.active ? (
               <>
-                <Records
-                  data={Object.fromEntries(
-                    Object.entries(data.active).filter(
-                      ([key]) => key !== "downloadUrl",
-                    ),
-                  )}
-                />
                 {data.active.status === "READY" && (
                   <CardDownloadLink
                     id={data.active.id}
@@ -1731,6 +1845,13 @@ function Candidate({ page }: { page: string }) {
                     primary
                   />
                 )}
+                <Records
+                  data={Object.fromEntries(
+                    Object.entries(data.active).filter(
+                      ([key]) => key !== "downloadUrl",
+                    ),
+                  )}
+                />
               </>
             ) : (
               <div className="empty">
@@ -2069,11 +2190,10 @@ const shiftsSource: RecordSource = {
     `${r.code} · ${fmtDateOnly(String(r.exam_date || ""))} · ${String(r.start_time || "").slice(0, 5)}`,
 };
 const sheetsSource: RecordSource = {
-  path: "/api/assess/admin/sheets",
+  path: "/api/assess/admin/sheets?status=MANUAL_REVIEW,QUARANTINED",
   collection: "sheets",
   label: "Answer sheet",
   searchable: true,
-  filter: (r) => ["MANUAL_REVIEW", "QUARANTINED"].includes(r.status),
   describe: (r) =>
     `${r.applicationNo || r.id.slice(0, 8)} · ${r.candidateName || "Unidentified"} · ${human(r.status)}`,
 };
@@ -2302,7 +2422,12 @@ const panels: Record<string, [string, string][]> = {
     ["/api/assess/admin/overview", "Scanning overview"],
     ["/api/assess/admin/uploads", "Upload batches"],
   ],
-  "Review queue": [["/api/assess/admin/sheets", "Answer sheets"]],
+  "Review queue": [
+    [
+      "/api/assess/admin/sheets?status=MANUAL_REVIEW,QUARANTINED",
+      "Sheets awaiting review",
+    ],
+  ],
   "Answer keys": [
     ["/api/assess/admin/keys", "Answer key versions"],
     ["/api/exam/public/setup", "Examination shifts"],
@@ -2384,10 +2509,33 @@ function Admin({ page, role }: { page: string; role: string }) {
       )}
       {(panels[page] || []).map(([path, title]) => (
         <DataPanel
-          key={path}
+          key={`${page}:${path}`}
           path={path}
           title={title}
           revision={revision}
+          columns={
+            path.includes("/assess/admin/sheets")
+              ? [
+                  "applicationNo",
+                  "candidateName",
+                  "status",
+                  "confidence",
+                  "reviewReason",
+                  "updatedAt",
+                ]
+              : undefined
+          }
+          empty={
+            path.includes("/assess/admin/sheets") ? (
+              <div className="empty">
+                <CheckCircle2 size={24} />
+                <strong>No sheets are awaiting review</strong>
+                <span>
+                  Flagged or quarantined answer sheets will appear here.
+                </span>
+              </div>
+            ) : undefined
+          }
           actionsForRecord={(record, done) => {
             if (path.includes("/exam/admin/centres") && record.id) {
               if (record.status !== "ACTIVE")
@@ -2923,6 +3071,8 @@ function App() {
     [initial, setInitial] = useState(true),
     [page, setPage] = useState(requestedPage),
     [menu, setMenu] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (sessionStorage.getItem("ph-token"))
       api("/api/app/auth/me")
@@ -2932,12 +3082,26 @@ function App() {
     else setInitial(false);
   }, []);
   useEffect(() => {
+    const query = window.matchMedia("(max-width: 900px)");
+    const onChange = () => {
+      if (!query.matches) setMenu(false);
+    };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  useEffect(() => {
     if (!menu) return;
+    sidebarRef.current
+      ?.querySelector<HTMLButtonElement>("nav button")
+      ?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMenu(false);
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      menuButtonRef.current?.focus();
+    };
   }, [menu]);
   const login = (u: User) => {
     setUser(u);
@@ -2949,22 +3113,22 @@ function App() {
   };
   if (initial)
     return (
-      <div className="splash" role="status" aria-busy="true">
+      <main className="splash" role="status" aria-busy="true">
         <h1 className="sr-only">ParikshaHub</h1>
         <Brand />
         Loading…
-      </div>
+      </main>
     );
   if (location.pathname.startsWith("/verify/"))
     return (
-      <div className="verify">
+      <main className="verify">
         <h1 className="sr-only">Admit card verification</h1>
         <Brand />
         <DataPanel
           path={"/api/exam/verify/" + location.pathname.split("/").pop()}
           title="Admit card verification"
         />
-      </div>
+      </main>
     );
   if (!user) return <Login onLogin={login} />;
   const pages =
@@ -2982,7 +3146,11 @@ function App() {
           onClick={() => setMenu(false)}
         />
       )}
-      <aside id="app-sidebar" className={"sidebar " + (menu ? "open" : "")}>
+      <aside
+        id="app-sidebar"
+        ref={sidebarRef}
+        className={"sidebar " + (menu ? "open" : "")}
+      >
         <Brand />
         <div className="nav-label">
           {user.role === "CANDIDATE" ? "Candidate" : roleLabel(user.role)}
@@ -3028,9 +3196,10 @@ function App() {
           </button>
         </div>
       </aside>
-      <main className="main">
+      <main className="main" inert={menu}>
         <header className="topbar">
           <button
+            ref={menuButtonRef}
             className="menu-button icon-btn"
             aria-label="Toggle menu"
             aria-expanded={menu}

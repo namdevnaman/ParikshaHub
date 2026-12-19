@@ -235,7 +235,7 @@ h3 {
   margin-bottom: 8px;
 }
 .signin form {
-  margin-top: 28px;
+  margin-top: 16px;
 }
 form {
   display: grid;
@@ -281,7 +281,7 @@ textarea {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 24px;
+  margin-top: 16px;
 }
 @media (max-width: 560px) {
   .user-grid {
@@ -338,7 +338,7 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  margin-top: 16px;
+  margin-top: 8px;
 }
 .shell {
   display: grid;
@@ -592,10 +592,16 @@ textarea {
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
+a.urlval {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
 button.urlval {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   padding: 0;
-  min-height: 0;
   border: 0;
   border-radius: 2px;
   background: none;
@@ -768,6 +774,7 @@ td {
 summary {
   cursor: pointer;
   color: var(--brand);
+  padding: 4px 0;
 }
 @media (max-width: 1100px) {
   .login-shell {
@@ -802,6 +809,10 @@ summary {
     min-height: 44px;
   }
   button.urlval {
+    padding: 8px 2px;
+    min-height: 44px;
+  }
+  a.urlval {
     padding: 8px 2px;
     min-height: 44px;
   }
