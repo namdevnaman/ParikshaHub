@@ -8,21 +8,23 @@ The system prioritises financial correctness, capacity-safe seat allocation, dur
 
 ## Project status and links
 
-| Deliverable                                         | Status or location                                                          |
-| --------------------------------------------------- | --------------------------------------------------------------------------- |
-| Running portal                                      | [http://localhost:8080](http://localhost:8080)                              |
-| Health check                                        | [http://localhost:8080/health](http://localhost:8080/health)                |
-| Walkthrough video                                   | [Local narrated ParikshaHub demonstration](docs/parikshahub-demo.mp4)       |
-| Source and automated tests                          | This repository                                                             |
-| Solution document                                   | [docs/solution.md](docs/solution.md)                                        |
-| Interface reference                                 | [docs/openapi.yaml](docs/openapi.yaml) and [docs/events.md](docs/events.md) |
-| Operations document                                 | [docs/operations.md](docs/operations.md)                                    |
-| Public GitHub repository                            | [namdevnaman/ParikshaHub](https://github.com/namdevnaman/ParikshaHub)       |
-| Public deployed URL and external video-sharing link | Pending public release                                                      |
+| Deliverable                 | Status or location                                                             |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| Running portal              | [http://localhost:8080](http://localhost:8080)                                 |
+| Health check                | [http://localhost:8080/health](http://localhost:8080/health)                   |
+| Walkthrough video           | [Local narrated ParikshaHub demonstration](docs/parikshahub-demo.mp4)          |
+| Source and automated tests  | This repository                                                                |
+| Solution document           | [docs/solution.md](docs/solution.md)                                           |
+| Interface reference         | [docs/openapi.yaml](docs/openapi.yaml) and [docs/events.md](docs/events.md)    |
+| Operations document         | [docs/operations.md](docs/operations.md)                                       |
+| Public GitHub repository    | [namdevnaman/ParikshaHub](https://github.com/namdevnaman/ParikshaHub)          |
+| Public demonstration        | [https://parikshahub-qlyp.onrender.com](https://parikshahub-qlyp.onrender.com) |
+| Public health check         | [Deployment health](https://parikshahub-qlyp.onrender.com/health)              |
+| External video-sharing link | Pending                                                                        |
 
 The latest verification passed all 18 assessment scenarios, 23 integration tests and 11 unit tests. The published-result load runs recorded 71,095 successful responses with zero errors. An independent planner benchmark allocated 900,000 generated candidates with zero shortages and identical allocation checksums across two runs.
 
-The live examination scenarios ran on reduced-size fixtures with up to 121 confirmed applicants. The 900,000-candidate benchmark covers the pure allocation planner. The source repository is public. The running platform is currently a local demonstration.
+The live examination scenarios ran on reduced-size fixtures with up to 121 confirmed applicants. The 900,000-candidate benchmark covers the pure allocation planner. The source repository and a smaller hosted demonstration are publicly available.
 
 ## Contents
 
@@ -56,6 +58,12 @@ docker compose up --build -d
 ```
 
 Open [http://localhost:8080](http://localhost:8080). The first startup builds the portal and services, starts PostgreSQL, RabbitMQ, Redis and object storage, runs database migrations, launches workers and seeds the demonstration data. The `migrate` and `seed` containers exit successfully after completing their work.
+
+### Hosted demonstration
+
+Open [ParikshaHub on Render](https://parikshahub-qlyp.onrender.com). The free deployment starts six confirmed candidates (`cand001`–`cand006`), the editable candidate draft and a scenario-created applicant, including published results and generated admit cards. Use the same demo credentials and role sign-in buttons described below.
+
+The hosted container uses PostgreSQL, RabbitMQ, Redis and SeaweedFS, with the domain listeners, workers and simulators sharing a Node.js process to fit the 512 MB free plan. Render suspends idle free services and discards local storage on restart; allow a few minutes for a cold start and use only fictional demonstration data. The local Compose configuration is the independently restartable service topology with durable named volumes and the 120-candidate default fixture.
 
 ### Check the installation
 
@@ -587,7 +595,7 @@ parikshahub/
 | Messages, versions, producers, consumers, queues, retry and signature contracts                                           | [docs/events.md](docs/events.md)                                              |
 | Operational capacity, recovery, monitoring, load and monthly cost estimate                                                | [docs/operations.md](docs/operations.md)                                      |
 | Public GitHub repository                                                                                                  | [Public GitHub repository](https://github.com/namdevnaman/ParikshaHub)        |
-| Public live deployment with demo data                                                                                     | Local Docker portal available, public hosting pending                         |
+| Public live deployment with demo data                                                                                     | [Public Render demonstration](https://parikshahub-qlyp.onrender.com)          |
 | Walkthrough video and public sharing link                                                                                 | [Local narrated walkthrough](docs/parikshahub-demo.mp4), sharing link pending |
 
 ### Source references
@@ -624,7 +632,7 @@ With the service endpoints configured and database available, run `pnpm db:migra
 | Scan and file volume    | Large scan assembly remains memory-bound. Object-part retention, distinct rescans and production-volume file throughput need additional work.                                                  |
 | Messaging eligibility   | The no-phone applicant completed published results, but SMS and WhatsApp require a valid contact number. An alternative contact policy remains open.                                           |
 | Production verification | The live test fixtures contain 121 confirmed candidates, while full production scale, long-duration remote load, HA infrastructure and independent security review remain outstanding.         |
-| External publication    | The source repository is public. Hosted deployment and a separate video-sharing link remain pending.                                                                                           |
+| External publication    | The free public demo uses disposable state and a reduced fixture. A separate video-sharing link remains pending.                                                                               |
 
 ### AI assistance
 
@@ -632,4 +640,4 @@ OpenCode contributed the initial implementation of the services, database schema
 
 Changes have been checked through TypeScript builds, automated scenarios, generated-case tests, database assertions, genuine worker restarts, candidate and role browser testing, privacy checks and result lookup load runs. The [solution document](docs/solution.md#8-ai-use-and-verification) provides additional context on assumptions and limitations.
 
-The demo accounts, credentials and simulator controls are intended for a disposable local environment. Public operation requires separate secrets, HTTPS, restricted fault controls and service/data access policies.
+The demo accounts, credentials and simulator controls are intended for disposable fictional-data environments. Production operation requires managed secrets, HTTPS, restricted fault controls and service/data access policies.

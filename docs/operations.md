@@ -8,7 +8,11 @@ When debugging, use the correlation ID from an HTTP response, the gateway health
 
 ## Current deployment and recovery
 
-The demonstrated environment is local at [http://localhost:8080](http://localhost:8080). The latest complete fixture ran in an isolated Compose project, preserving the primary portal's demo records. Public production hosting has not been configured.
+The full local environment is available at [http://localhost:8080](http://localhost:8080). The latest complete fixture ran in an isolated Compose project, preserving the primary portal's demo records.
+
+The [public Render demonstration](https://parikshahub-qlyp.onrender.com) runs the `render-demo` Docker target on a free 512 MB instance in Singapore. It starts PostgreSQL, RabbitMQ, Redis and SeaweedFS alongside one Node.js process containing separate domain HTTP listeners, simulators and workers. The startup script generates per-boot application secrets, migrates the database, seeds six confirmed candidates and one draft, and runs payment and result-publication scenarios with an additional applicant before issuing admit cards. The gateway health endpoint reports readiness after the fixture is populated.
+
+A free service suspends after inactivity and rebuilds its disposable data at each restart. Cold starts may take several minutes. The local Compose setup preserves state in named volumes and supports independent process restarts for fault-injection testing. The free deployment is for fictional-data review; production hosting requires durable independent storage, stronger access controls and capacity testing. See [Render free instance limits](https://render.com/docs/free).
 
 | Component                          | Scaling or recovery approach                                                                                                                                          |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,7 +153,7 @@ All 25,397 responses contained the expected candidate's published result. The fi
 
 ## Rough monthly cost model
 
-No public infrastructure has been provisioned. The table uses illustrative unit rates solely to make the cost drivers transparent. Assume a 30-day month, 540 GB of primary stored files, 540 GB of release-month egress and four continuously provisioned compute instances for the indicative larger environment.
+The public demonstration uses the free Render web-service plan. The table uses illustrative unit rates for separately provisioned infrastructure to make the cost drivers transparent. Assume a 30-day month, 540 GB of primary stored files, 540 GB of release-month egress and four continuously provisioned compute instances for the indicative larger environment.
 
 | Item                                       | Assumed rate and quantity                    | Illustrative monthly cost (USD) |
 | ------------------------------------------ | -------------------------------------------- | ------------------------------: |

@@ -54,6 +54,22 @@ async function initialiseDemo() {
     // Populate the applicant's full workflow in a fresh disposable database.
     await scenarios["1"]();
     await scenarios["12"]();
+    const login = await fetch(`${internalOrigin}/api/app/auth/demo-login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "admin@pariksha.local" }),
+    });
+    if (!login.ok) throw new Error("Demo administrator sign-in failed");
+    const { token } = await login.json();
+    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const issued = await fetch(`${internalOrigin}/api/exam/admin/cards/issue`, { method: "POST", headers, body: "{}" });
+    if (!issued.ok) throw new Error("Demo admit card issuance failed");
+    for (let attempt = 0; attempt < 180; attempt++) {
+      const overview = await fetch(`${internalOrigin}/api/exam/admin/overview`, { headers }).then((response) => response.json());
+      if (overview.allocated > 0 && overview.cards.byStatus.READY === overview.allocated) break;
+      if (attempt === 179) throw new Error("Demo admit cards did not become ready");
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
   }
   writeFileSync(process.env.DEMO_READY_FILE, "ready\n");
   console.log("Public demonstration ready");

@@ -78,10 +78,13 @@ wait_port() {
   echo "Timed out waiting for port $1" >&2
   return 1
 }
+echo "Waiting for embedded RabbitMQ"
 wait_port 5672 || { tail -40 "$runtime_dir/rabbitmq.log"; exit 1; }
+echo "RabbitMQ is ready; waiting for Redis and object storage"
 wait_port 6379
 wait_port 8333 || { tail -40 "$runtime_dir/weed.log"; exit 1; }
 
+echo "Data stores ready; launching ParikshaHub"
 node deploy/render/launch.cjs &
 app_pid=$!
 cleanup() {
