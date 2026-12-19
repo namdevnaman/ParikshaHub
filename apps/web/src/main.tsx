@@ -1,5 +1,6 @@
 import React, {
   useEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -21,22 +22,66 @@ import {
   Users,
   Clock3,
   CheckCircle2,
+  Building2,
+  ScanLine,
+  KeyRound,
+  ClipboardCheck,
+  Gauge,
+  Scale,
+  Send,
 } from "lucide-react";
 import "./styles.css";
+import { formatTimestamp, recordLink } from "./record-format";
 
 type Data = Record<string, any>;
 type User = { name: string; email: string; role: string };
 const DEMO_USERS: Array<{ email: string; name: string; role: string }> = [
-  { email: "candidate@pariksha.local", name: "Demo Candidate", role: "Candidate" },
-  { email: "admin@pariksha.local", name: "Ananya Verma", role: "Examination administrator" },
-  { email: "result@pariksha.local", name: "Raghav Menon", role: "Result administrator" },
-  { email: "finance@pariksha.local", name: "Meera Iyer", role: "Finance officer" },
-  { email: "scan@pariksha.local", name: "Vikram Das", role: "Scanning operator" },
-  { email: "reviewer@pariksha.local", name: "Sana Qureshi", role: "Answer sheet reviewer" },
-  { email: "expert@pariksha.local", name: "Dr. Arjun Rao", role: "Subject expert" },
+  {
+    email: "candidate@pariksha.local",
+    name: "Aarav Sharma",
+    role: "Candidate",
+  },
+  {
+    email: "admin@pariksha.local",
+    name: "Ananya Verma",
+    role: "Examination administrator",
+  },
+  {
+    email: "result@pariksha.local",
+    name: "Raghav Menon",
+    role: "Result administrator",
+  },
+  {
+    email: "finance@pariksha.local",
+    name: "Meera Iyer",
+    role: "Finance officer",
+  },
+  {
+    email: "scan@pariksha.local",
+    name: "Vikram Das",
+    role: "Scanning operator",
+  },
+  {
+    email: "reviewer@pariksha.local",
+    name: "Sana Qureshi",
+    role: "Answer sheet reviewer",
+  },
+  {
+    email: "expert@pariksha.local",
+    name: "Dr. Arjun Rao",
+    role: "Subject expert",
+  },
   { email: "helpdesk@pariksha.local", name: "Priya Nair", role: "Helpline" },
-  { email: "dept@pariksha.local", name: "Home Department Cell", role: "Recruiting department · DEP01" },
-  { email: "dept-finance@pariksha.local", name: "Finance Department Cell", role: "Recruiting department · DEP02" },
+  {
+    email: "dept@pariksha.local",
+    name: "Home Department Cell",
+    role: "Recruiting department · DEP01",
+  },
+  {
+    email: "dept-finance@pariksha.local",
+    name: "Finance Department Cell",
+    role: "Recruiting department · DEP02",
+  },
 ];
 const initials = (name: string) =>
   name
@@ -51,12 +96,97 @@ const roleLabel = (role: string) =>
     .toLowerCase()
     .replaceAll("_", " ")
     .replace(/^./, (c) => c.toUpperCase());
+const ACRONYMS: Record<string, string> = {
+  id: "ID",
+  qr: "QR",
+  url: "URL",
+  dob: "Date of birth",
+  api: "API",
+  uuid: "ID",
+};
 const human = (key: string) =>
-  key
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replaceAll("_", " ")
-    .replace(/^./, (c) => c.toUpperCase());
+  key.replaceAll("_", "").toLowerCase() === "photokey"
+    ? "Photograph"
+    : key
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replaceAll("_", " ")
+        .split(" ")
+        .map((w) => ACRONYMS[w.toLowerCase()] || w)
+        .join(" ")
+        .replace(/^./, (c) => c.toUpperCase());
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isInternalIdKey = (key: string) =>
+  key === "id" || /(^|[^a-z])id$/i.test(key) || /Id$/.test(key);
+
+function fmtDateOnly(isoDate: string): string {
+  const d = new Date(isoDate + "T00:00:00");
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return d.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+function fmtValue(raw: string | number, key?: string): ReactNode {
+  if (typeof raw === "number") {
+    if (key && /paise$/i.test(key))
+      return (
+        "₹" +
+        (raw / 100).toLocaleString("en-IN", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+      );
+    return Number.isInteger(raw)
+      ? raw.toLocaleString("en-IN")
+      : raw.toLocaleString("en-IN", { maximumFractionDigits: 4 });
+  }
+  const s = raw;
+  if (
+    key?.replaceAll("_", "").toLowerCase() === "photokey" &&
+    s.startsWith("photos/")
+  ) {
+    return <span title={s}>Uploaded</span>;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return fmtDateOnly(s);
+  const timestamp = formatTimestamp(s);
+  if (timestamp !== null) return timestamp;
+  if (
+    UUID_RE.test(s) ||
+    (/^[A-Za-z0-9_-]{24,}$/.test(s) &&
+      key &&
+      /token|key|hash|checksum/i.test(key))
+  )
+    return (
+      <span className="idval" title={s}>
+        {s.length > 18 ? s.slice(0, 8) + "…" + s.slice(-4) : s}
+      </span>
+    );
+  const link = recordLink(s);
+  if (link) {
+    if (link.cardId) return <CardDownloadLink id={link.cardId} title={s} />;
+    return (
+      <a
+        className="urlval"
+        href={s}
+        target={s.startsWith("http") ? "_blank" : undefined}
+        rel="noreferrer"
+        title={s}
+      >
+        {link.label}
+      </a>
+    );
+  }
+  return s;
+}
 async function api(path: string, method = "GET", body?: unknown) {
+  if (
+    !path.startsWith("/") ||
+    new URL(path, location.origin).origin !== location.origin
+  )
+    throw new Error("Invalid request address.");
   const token = sessionStorage.getItem("ph-token");
   const headers: Record<string, string> = token
     ? { Authorization: "Bearer " + token }
@@ -78,63 +208,144 @@ async function api(path: string, method = "GET", body?: unknown) {
     try {
       error = await response.json();
     } catch {}
-    throw new Error(error?.message || `Request failed (${response.status})`);
+    const details = Array.isArray(error?.details)
+      ? error.details
+          .filter((issue: Data) => issue.message)
+          .map(
+            (issue: Data) =>
+              `${human(issue.path || "Field")}: ${issue.message}`,
+          )
+          .join("; ")
+      : "";
+    throw new Error(
+      details || error?.message || `Request failed (${response.status})`,
+    );
   }
   return response.json();
 }
-function useData(path: string) {
+function useData(path: string, revision = 0) {
   const [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
+  const request = useRef(0);
   const refresh = async () => {
+    const id = ++request.current;
     setLoading(true);
     setError("");
     try {
-      setData(await api(path));
+      const result = await api(path);
+      if (id === request.current) setData(result);
     } catch (e) {
-      setError((e as Error).message);
+      if (id === request.current) setError((e as Error).message);
     } finally {
-      setLoading(false);
+      if (id === request.current) setLoading(false);
     }
   };
   useEffect(() => {
     setData(null);
     void refresh();
-  }, [path]);
+    return () => {
+      ++request.current;
+    };
+  }, [path, revision]);
   return { data, error, loading, refresh };
 }
+const positiveStatuses = new Set([
+  "READY",
+  "PAID",
+  "FINAL",
+  "CONFIRMED",
+  "COMPLETE",
+  "COMPLETED",
+  "PUBLISHED",
+  "SUCCESS",
+  "DELIVERED",
+  "ALLOCATED",
+  "ACTIVE",
+  "PRESENT",
+  "WAIVED",
+  "REFUNDED",
+  "SCORED",
+  "APPROVED",
+  "UPHELD",
+  "PAYMENT_CONFIRMED",
+]);
+const negativeStatuses = new Set([
+  "FAILED",
+  "REVOKED",
+  "CANCELLED",
+  "CORRUPT",
+  "REJECTED",
+  "QUARANTINED",
+  "ABORTED",
+  "ABSENT",
+  "UNPAID",
+  "INACTIVE",
+]);
 function Status({ value }: { value: string }) {
   return (
     <span
-      className={
-        "status " +
-        (/READY|PAID|FINAL|CONFIRMED|COMPLETE|PUBLISHED|SUCCESS|DELIVERED|ALLOCATED|ACTIVE/.test(
-          value,
-        )
-          ? "positive"
-          : /FAILED|REVOKED|CANCELLED|CORRUPT|REJECTED/.test(value)
-            ? "negative"
-            : "neutral")
-      }
+      className={`status ${positiveStatuses.has(value) ? "positive" : negativeStatuses.has(value) ? "negative" : "neutral"}`}
     >
       {human(value)}
     </span>
   );
 }
-function Value({ value }: { value: any }): ReactNode {
-  if (value == null) return <span className="muted">Unavailable</span>;
+function Value({
+  value,
+  fieldKey,
+}: {
+  value: any;
+  fieldKey?: string;
+}): ReactNode {
+  if (value == null) return <span className="muted">—</span>;
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "string" && /^[A-Z_]{3,}$/.test(value))
+  if (
+    typeof value === "string" &&
+    /status$/i.test(fieldKey || "") &&
+    /^[A-Z_]{3,}$/.test(value)
+  )
     return <Status value={value} />;
-  if (typeof value === "object")
+  if (typeof value === "number") return fmtValue(value, fieldKey);
+  if (typeof value === "string") {
+    // Internal identifiers are referenced, not read: keep them short, mono
+    // and unwrapped so they never break a column into a vertical line.
+    if (isInternalIdKey(fieldKey || "") && UUID_RE.test(value))
+      return (
+        <span className="idval" title={value}>
+          {value.slice(0, 8)}…
+        </span>
+      );
+    return fmtValue(value, fieldKey);
+  }
+  if (typeof value === "object") {
+    const entries = Array.isArray(value)
+      ? value.map((v, i) => [String(i), v] as [string, any])
+      : Object.entries(value);
+    const shown = entries.filter(
+      ([k, v]) =>
+        !(isInternalIdKey(k) && typeof v === "string" && UUID_RE.test(v)),
+    );
     return (
-      <details>
+      <details className="objview">
         <summary>
-          {Array.isArray(value) ? `${value.length} records` : "View details"}
+          {Array.isArray(value)
+            ? `${value.length} ${value.length === 1 ? "record" : "records"}`
+            : "Details"}
         </summary>
-        <pre>{JSON.stringify(value, null, 2)}</pre>
+        <dl>
+          {shown.slice(0, 40).map(([k, v]) => (
+            <div key={k}>
+              <dt>{human(k)}</dt>
+              <dd>
+                <Value value={v} fieldKey={k} />
+              </dd>
+            </div>
+          ))}
+        </dl>
       </details>
     );
+  }
   return String(value);
 }
 function Records({ data }: { data: any }) {
@@ -172,7 +383,7 @@ function Records({ data }: { data: any }) {
               <tr key={r.id || i}>
                 {keys.map((k) => (
                   <td key={k}>
-                    <Value value={r[k]} />
+                    <Value value={r[k]} fieldKey={k} />
                   </td>
                 ))}
               </tr>
@@ -182,9 +393,15 @@ function Records({ data }: { data: any }) {
       </div>
     );
   }
+  // In card view, internal UUID identifiers are noise (names, numbers and
+  // codes identify the record); tables keep them in short form instead.
+  const entries = Object.entries(data).filter(
+    ([key, v]) =>
+      !(isInternalIdKey(key) && typeof v === "string" && UUID_RE.test(v)),
+  );
   return (
     <div className="record-grid">
-      {Object.entries(data).map(([key, v]) =>
+      {entries.map(([key, v]) =>
         Array.isArray(v) ? (
           <section className="record-wide" key={key}>
             <h3>{human(key)}</h3>
@@ -199,7 +416,7 @@ function Records({ data }: { data: any }) {
           <div className="field" key={key}>
             <span>{human(key)}</span>
             <strong>
-              <Value value={v} />
+              <Value value={v} fieldKey={key} />
             </strong>
           </div>
         ),
@@ -216,7 +433,22 @@ function DataPanel({
   title: string;
   children?: (data: Data, refresh: () => void) => ReactNode;
 }) {
-  const { data, error, loading, refresh } = useData(path);
+  const [offset, setOffset] = useState(0);
+  const [pageSize, setPageSize] = useState(50);
+  const pagePath = offset
+    ? `${path}${path.includes("?") ? "&" : "?"}offset=${offset}&limit=${pageSize}`
+    : path;
+  const { data, error, loading, refresh } = useData(pagePath);
+  const paginated =
+    typeof data?.limit === "number" && typeof data?.offset === "number";
+  const count = paginated
+    ? Object.values(data!).find(Array.isArray)?.length || 0
+    : 0;
+  const hasNext =
+    paginated &&
+    (typeof data?.total === "number"
+      ? data.offset + count < data.total
+      : count === data.limit);
   return (
     <section className="panel">
       <div className="panel-head">
@@ -226,6 +458,7 @@ function DataPanel({
           title="Refresh"
           aria-label="Refresh"
           onClick={refresh}
+          disabled={loading}
         >
           <RefreshCw size={17} />
         </button>
@@ -245,6 +478,34 @@ function DataPanel({
           <Records data={data} />
         )
       ) : null}
+      {paginated && (
+        <div className="pagination">
+          <button
+            disabled={loading || !offset}
+            onClick={() => {
+              setPageSize(data!.limit);
+              setOffset(Math.max(0, offset - data!.limit));
+            }}
+          >
+            Previous
+          </button>
+          <span>
+            {count
+              ? `${data!.offset + 1}–${data!.offset + count}`
+              : "0 records"}
+            {typeof data?.total === "number" ? ` of ${data.total}` : ""}
+          </span>
+          <button
+            disabled={loading || !hasNext}
+            onClick={() => {
+              setPageSize(data!.limit);
+              setOffset(data!.offset + data!.limit);
+            }}
+          >
+            Next
+          </button>
+        </div>
+      )}
     </section>
   );
 }
@@ -333,7 +594,7 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                 password: pass,
                 name: form.get("name"),
                 dob: form.get("dob"),
-                phone: form.get("phone"),
+                phone: String(form.get("phone") || "").trim() || undefined,
               }
             : { email, password: pass },
         ),
@@ -349,20 +610,20 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
       <aside className="login-aside">
         <Brand />
         <div>
-          <h1>Your next chapter starts here.</h1>
+          <h1>Applications, examinations and results.</h1>
           <p>
-            One secure portal for the application, examination and selection
-            process.
+            Candidate portal and examination operations for the current
+            recruitment cycle.
           </p>
           <div className="aside-rule" />
           <div className="aside-item">
-            <ShieldCheck size={22} /> Secure candidate records
+            <ShieldCheck size={22} /> Application and fee status
           </div>
           <div className="aside-item">
-            <Clock3 size={22} /> Track your examination progress
+            <Clock3 size={22} /> Admit card and centre details
           </div>
           <div className="aside-item">
-            <CheckCircle2 size={22} /> Verified admit cards and results
+            <CheckCircle2 size={22} /> Result and selection status
           </div>
         </div>
         <span className="aside-label">Saptagiri State Recruitment Board</span>
@@ -374,14 +635,14 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
               ? "Create an account"
               : mode === "password"
                 ? "Sign in with password"
-                : "Who is signing in?"}
+                : "Select a user"}
           </h2>
           <p className="muted">
             {register
               ? "Register to start your examination application."
               : mode === "password"
-                ? "For a registered account outside the demo users below."
-                : "Pick a user — you go straight to their workspace. No password to type."}
+                ? "For a registered account."
+                : "Opens that user's workspace directly."}
           </p>
           {mode === "pick" ? (
             <>
@@ -413,59 +674,83 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
             </>
           ) : (
             <form onSubmit={submit}>
-            {register && (
-              <>
-                <label>
-                  Full name
-                  <input required name="name" autoComplete="name" />
-                </label>
-                <label>
-                  Date of birth
-                  <input required name="dob" type="date" />
-                </label>
-                <label>
-                  Mobile number
-                  <input name="phone" type="tel" />
-                </label>
-              </>
-            )}
-            <label>
-              Email address
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-              />
-            </label>
-            <label>
-              Password
-              <input
-                type="password"
-                required
-                autoComplete={register ? "new-password" : "current-password"}
-                value={pass}
-                onChange={(e) => setPass(e.target.value)}
-                placeholder="Enter password"
-              />
-            </label>
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="primary full" disabled={busy}>
-              {busy ? "Signing in…" : register ? "Create account" : "Sign in"}
-              <ArrowRight size={17} />
-            </button>
+              {register && (
+                <>
+                  <label>
+                    Full name
+                    <input
+                      required
+                      name="name"
+                      autoComplete="name"
+                      minLength={2}
+                      maxLength={120}
+                    />
+                  </label>
+                  <label>
+                    Date of birth
+                    <input
+                      required
+                      name="dob"
+                      type="date"
+                      max={new Date().toLocaleDateString("en-CA")}
+                    />
+                  </label>
+                  <label>
+                    Mobile number (optional)
+                    <input
+                      name="phone"
+                      type="tel"
+                      minLength={8}
+                      maxLength={20}
+                    />
+                  </label>
+                </>
+              )}
+              <label>
+                Email address
+                <input
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  required
+                  minLength={register ? 8 : undefined}
+                  maxLength={register ? 100 : undefined}
+                  autoComplete={register ? "new-password" : "current-password"}
+                  value={pass}
+                  onChange={(e) => setPass(e.target.value)}
+                  placeholder="Enter password"
+                />
+              </label>
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button className="primary full" disabled={busy}>
+                {busy ? "Signing in…" : register ? "Create account" : "Sign in"}
+                <ArrowRight size={17} />
+              </button>
             </form>
           )}
           <div className="login-links">
             {mode !== "pick" && (
-              <button className="text-btn" onClick={() => { setMode("pick"); setError(""); }}>
-                ← Back to user list
+              <button
+                className="text-btn"
+                onClick={() => {
+                  setMode("pick");
+                  setError("");
+                }}
+              >
+                Back to user list
               </button>
             )}
             {mode === "pick" && (
@@ -480,7 +765,9 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                 setError("");
               }}
             >
-              {register ? "Back to sign in" : "New candidate? Create an account"}
+              {register
+                ? "Back to sign in"
+                : "New candidate? Create an account"}
             </button>
           </div>
         </div>
@@ -510,8 +797,13 @@ function ApplicationForm({
 }) {
   const app = data.application;
   const [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
-  const { data: setup } = useData("/api/exam/public/setup");
+    [busy, setBusy] = useState(false),
+    [failed, setFailed] = useState(false);
+  const {
+    data: setup,
+    error: setupError,
+    refresh: refreshSetup,
+  } = useData("/api/exam/public/setup");
   if (!app)
     return (
       <div className="empty">
@@ -523,13 +815,50 @@ function ApplicationForm({
         />
       </div>
     );
+  if (app.status === "DRAFT" && !setup)
+    return setupError ? (
+      <div className="error" role="alert">
+        {setupError} <button onClick={refreshSetup}>Retry</button>
+      </div>
+    ) : (
+      <div className="loading">Loading district preferences…</div>
+    );
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    const submitApplication =
+      (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ===
+      "submit";
     setBusy(true);
     setMessage("");
+    setFailed(false);
     try {
+      const photo = f.get("photo");
+      if (
+        photo instanceof File &&
+        photo.size &&
+        (photo.size > 5 * 1024 * 1024 ||
+          !["image/png", "image/jpeg"].includes(photo.type))
+      )
+        throw new Error("Choose a PNG or JPEG photograph up to 5 MB.");
       if (app.status === "DRAFT") {
+        const ids = [1, 2, 3].map((i) => String(f.get("district" + i) || ""));
+        if (ids.some((id) => !id) || new Set(ids).size !== 3)
+          throw new Error("Choose three different districts.");
+        if (
+          submitApplication &&
+          (!String(f.get("education")).trim() ||
+            !String(f.get("address")).trim())
+        )
+          throw new Error(
+            "Add your educational qualification and correspondence address.",
+          );
+        if (
+          submitApplication &&
+          !app.photoKey &&
+          !(photo instanceof File && photo.size)
+        )
+          throw new Error("Upload a photograph before submitting.");
         await api("/api/app/applications/" + app.id, "PATCH", {
           personal: {
             fatherName: f.get("fatherName"),
@@ -541,11 +870,10 @@ function ApplicationForm({
           accessibility: !!f.get("accessibility"),
           needsScribe: !!f.get("needsScribe"),
           waiverRequested: !!f.get("waiverRequested"),
-          waiverCategory: f.get("waiverCategory") || null,
+          waiverCategory: f.get("waiverRequested")
+            ? f.get("waiverCategory") || null
+            : null,
         });
-        const ids = [1, 2, 3].map((i) => String(f.get("district" + i)));
-        if (new Set(ids).size !== 3)
-          throw new Error("Choose three different districts.");
         await api("/api/app/applications/" + app.id + "/preferences", "PUT", {
           preferences: ids.map((id) => ({
             districtId: id,
@@ -553,12 +881,18 @@ function ApplicationForm({
           })),
         });
       }
-      const photo = f.get("photo");
       if (photo instanceof File && photo.size)
         await api("/api/app/applications/" + app.id + "/photo", "PUT", photo);
-      setMessage("Application saved.");
+      if (submitApplication)
+        await api(`/api/app/applications/${app.id}/submit`, "POST", {});
+      setMessage(
+        submitApplication
+          ? "Application submitted. Check Payments for your fee status."
+          : "Application saved.",
+      );
       refresh();
     } catch (e) {
+      setFailed(true);
       setMessage((e as Error).message);
     } finally {
       setBusy(false);
@@ -573,6 +907,17 @@ function ApplicationForm({
         </div>
         <Status value={app.status} />
       </div>
+      {app.status !== "DRAFT" && (
+        <Records
+          data={{
+            personal: app.personal,
+            preferences: data.preferences,
+            accessibility: app.accessibility,
+            needsScribe: app.needsScribe,
+            waiverStatus: app.waiverStatus,
+          }}
+        />
+      )}
       <form onSubmit={save}>
         <div className="form-grid">
           {app.status === "DRAFT" && (
@@ -583,6 +928,17 @@ function ApplicationForm({
                     {human(key)}
                     <input
                       name={key}
+                      maxLength={
+                        (
+                          {
+                            fatherName: 120,
+                            gender: 30,
+                            category: 30,
+                            education: 200,
+                            address: 500,
+                          } as Data
+                        )[key]
+                      }
                       defaultValue={app.personal?.[key] || ""}
                     />
                   </label>
@@ -626,22 +982,34 @@ function ApplicationForm({
             </>
           )}
           <label>
-            Photograph
+            Photograph{" "}
+            {app.photoKey ? "(uploaded)" : "(required before submission)"}
             <input name="photo" type="file" accept="image/png,image/jpeg" />
           </label>
         </div>
-        <button className="primary" disabled={busy}>
-          {busy ? "Saving…" : "Save application"}
-        </button>
-        {message && <p role="status">{message}</p>}
+        <div className="form-actions">
+          <button className="primary" disabled={busy} value="save">
+            {busy
+              ? "Saving…"
+              : app.status === "DRAFT"
+                ? "Save application"
+                : "Update photograph"}
+          </button>
+          {app.status === "DRAFT" && (
+            <button disabled={busy} value="submit">
+              Save and submit application
+            </button>
+          )}
+        </div>
+        {message && (
+          <p
+            role={failed ? "alert" : "status"}
+            className={failed ? "error" : "success"}
+          >
+            {message}
+          </p>
+        )}
       </form>
-      {app.status === "DRAFT" && (
-        <Action
-          label="Submit application"
-          path={"/api/app/applications/" + app.id + "/submit"}
-          refresh={refresh}
-        />
-      )}
       <h3>Application history</h3>
       <Records data={data.history || []} />
     </>
@@ -651,13 +1019,49 @@ async function download(id: string) {
   const r = await fetch("/api/exam/cards/" + id + "/download", {
     headers: { Authorization: "Bearer " + sessionStorage.getItem("ph-token") },
   });
-  if (!r.ok) throw new Error("Card download unavailable");
+  if (!r.ok) {
+    const body = await r.json().catch(() => null);
+    throw new Error(body?.message || "Card download unavailable");
+  }
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement("a");
   a.href = url;
   a.download = "admit-card.pdf";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function CardDownloadLink({ id, title }: { id: string; title: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  return (
+    <span className="download-link">
+      <button
+        type="button"
+        className="urlval"
+        title={title}
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError("");
+          try {
+            await download(id);
+          } catch (error) {
+            setError((error as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? "Downloading…" : "Download PDF"}
+      </button>
+      {error && (
+        <span className="download-error" role="alert">
+          {error}
+        </span>
+      )}
+    </span>
+  );
 }
 function ObjectionForm({
   keyVersion,
@@ -730,6 +1134,7 @@ function ObjectionForm({
   );
 }
 function Candidate({ page }: { page: string }) {
+  const [objectionRevision, setObjectionRevision] = useState(0);
   if (page === "Application")
     return (
       <DataPanel path="/api/app/applications/me" title="Application details">
@@ -741,14 +1146,21 @@ function Candidate({ page }: { page: string }) {
       <DataPanel path="/api/pay/obligations/mine" title="Fee obligations">
         {(data, refresh) =>
           data.obligations?.length ? (
-            data.obligations.map(({ obligation: o, payment: p }: Data) => (
-              <div className="payment-row" key={o.id + String(p?.id)}>
+            Array.from(
+              new Map<string, Data>(
+                data.obligations.map(({ obligation }: Data) => [
+                  obligation.id,
+                  obligation,
+                ]),
+              ).values(),
+            ).map((o) => (
+              <div className="payment-row" key={o.id}>
                 <div>
                   <strong>{human(o.purpose)}</strong>
                   <span>₹{Number(o.amountPaise || 0) / 100}</span>
                 </div>
                 <Status value={o.status} />
-                {!["PAID", "WAIVED", "REFUNDED"].includes(o.status) && (
+                {o.status === "PENDING" && (
                   <Action
                     label="Pay fee"
                     path={"/api/pay/obligations/" + o.id + "/pay"}
@@ -772,7 +1184,13 @@ function Candidate({ page }: { page: string }) {
           <>
             {data.active ? (
               <>
-                <Records data={data.active} />
+                <Records
+                  data={Object.fromEntries(
+                    Object.entries(data.active).filter(
+                      ([key]) => key !== "downloadUrl",
+                    ),
+                  )}
+                />
                 {data.active.status === "READY" && (
                   <button
                     className="primary"
@@ -799,7 +1217,11 @@ function Candidate({ page }: { page: string }) {
   if (page === "Objections")
     return (
       <>
-        <DataPanel path="/api/assess/objections/me" title="Your objections" />
+        <DataPanel
+          key={objectionRevision}
+          path="/api/assess/objections/me"
+          title="Your objections"
+        />
         <DataPanel path="/api/assess/keys/me" title="Published answer keys">
           {(data, refresh) =>
             data.keys?.length ? (
@@ -811,7 +1233,13 @@ function Candidate({ page }: { page: string }) {
                   </h3>
                   <Records data={keyVersion.questions} />
                   {keyVersion.status === "PROVISIONAL" && (
-                    <ObjectionForm keyVersion={keyVersion} refresh={refresh} />
+                    <ObjectionForm
+                      keyVersion={keyVersion}
+                      refresh={() => {
+                        refresh();
+                        setObjectionRevision((n) => n + 1);
+                      }}
+                    />
                   )}
                 </section>
               ))
@@ -837,10 +1265,10 @@ function Candidate({ page }: { page: string }) {
   return (
     <>
       <div className="welcome">
-        <h2>Track your recruitment journey</h2>
+        <h2>Your application</h2>
         <p>
-          Review your application, pay the examination fee and access your admit
-          card when it is released.
+          Application status, fee payment and admit card details for the current
+          recruitment cycle.
         </p>
       </div>
       <DataPanel path="/api/app/applications/me" title="Application status">
@@ -862,62 +1290,411 @@ function Candidate({ page }: { page: string }) {
     </>
   );
 }
-function Command({
+type RecordSource = {
+  path: string;
+  collection: string;
+  label: string;
+  describe: (record: Data) => string;
+  filter?: (record: Data) => boolean;
+  searchable?: boolean;
+};
+function RecordSelect({
+  source,
+  value,
+  onChange,
+  revision,
+}: {
+  source: RecordSource;
+  value: Data | null;
+  onChange: (record: Data | null) => void;
+  revision: number;
+}) {
+  const [query, setQuery] = useState(""),
+    [offset, setOffset] = useState(0);
+  const separator = source.path.includes("?") ? "&" : "?";
+  const path = `${source.path}${separator}offset=${offset}${source.searchable && query ? `&q=${encodeURIComponent(query)}` : ""}`;
+  const { data, error, loading, refresh } = useData(path, revision);
+  const rows: Data[] = (data?.[source.collection] || []).filter(
+    source.filter || (() => true),
+  );
+  return (
+    <>
+      {source.searchable && (
+        <label>
+          Search {source.label.toLowerCase()}
+          <input
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOffset(0);
+              onChange(null);
+            }}
+            placeholder="Name, reference or code"
+          />
+        </label>
+      )}
+      <label>
+        {source.label}
+        <select
+          required
+          value={value?.id || ""}
+          disabled={loading}
+          onChange={(e) =>
+            onChange(rows.find((row) => row.id === e.target.value) || null)
+          }
+        >
+          <option value="">
+            {loading
+              ? "Loading…"
+              : rows.length
+                ? `Select ${source.label.toLowerCase()}`
+                : "No eligible records on this page"}
+          </option>
+          {rows.map((row) => (
+            <option key={row.id} value={row.id}>
+              {source.describe(row)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error && (
+        <p className="error" role="alert">
+          {error}{" "}
+          <button type="button" onClick={refresh}>
+            Retry
+          </button>
+        </p>
+      )}
+      {typeof data?.total === "number" && data.total > data.limit && (
+        <div className="pagination">
+          <button
+            type="button"
+            disabled={loading || !offset}
+            onClick={() => {
+              setOffset(Math.max(0, offset - data.limit));
+              onChange(null);
+            }}
+          >
+            Previous records
+          </button>
+          <span>
+            {data.offset + 1}–{Math.min(data.offset + data.limit, data.total)}{" "}
+            of {data.total}
+          </span>
+          <button
+            type="button"
+            disabled={loading || data.offset + data.limit >= data.total}
+            onClick={() => {
+              setOffset(data.offset + data.limit);
+              onChange(null);
+            }}
+          >
+            Next records
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+function Operation({
   title,
-  path,
-  template = {},
-  method = "POST",
+  source,
+  fields,
+  execute,
+  refresh,
+  revision,
+  confirm,
 }: {
   title: string;
-  path: string;
-  template?: Data;
-  method?: string;
+  source?: RecordSource;
+  fields?: (selected: Data | null) => ReactNode;
+  execute: (form: FormData, selected: Data | null) => Promise<Data>;
+  refresh: () => void;
+  revision: number;
+  confirm?: string;
 }) {
-  const [text, setText] = useState(JSON.stringify(template, null, 2)),
-    [url, setUrl] = useState(path),
+  const [selected, setSelected] = useState<Data | null>(null),
+    [busy, setBusy] = useState(false),
     [result, setResult] = useState<Data | null>(null),
-    [err, setErr] = useState(""),
-    [busy, setBusy] = useState(false);
+    [error, setError] = useState("");
+  useEffect(() => {
+    setSelected(null);
+  }, [revision]);
   return (
     <section className="panel">
       <h2>{title}</h2>
       <form
-        onSubmit={async (e) => {
-          e.preventDefault();
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
           setBusy(true);
-          setErr("");
+          setError("");
+          setResult(null);
           try {
-            setResult(await api(url, method, JSON.parse(text)));
-          } catch (e) {
-            setErr((e as Error).message);
+            if (source && !selected) throw new Error("Select a record first.");
+            setResult(await execute(form, selected));
+            setSelected(null);
+            refresh();
+          } catch (error) {
+            setError((error as Error).message);
           } finally {
             setBusy(false);
           }
         }}
       >
-        <label>
-          Endpoint
-          <input value={url} onChange={(e) => setUrl(e.target.value)} />
-        </label>
-        <label>
-          Request fields
-          <textarea
-            rows={5}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-        </label>
-        <button disabled={busy} className="primary">
-          {busy ? "Submitting…" : "Submit request"}
-        </button>
+        <fieldset disabled={busy} className="operation-fields">
+          {source && (
+            <RecordSelect
+              source={source}
+              value={selected}
+              onChange={setSelected}
+              revision={revision}
+            />
+          )}
+          {fields?.(selected)}
+          {confirm && (
+            <label className="check">
+              <input
+                type="checkbox"
+                required
+                name="confirm"
+                key={selected?.id || revision}
+              />
+              {confirm}
+            </label>
+          )}
+          <button
+            disabled={busy || (!!source && !selected)}
+            className="primary"
+          >
+            {busy ? "Submitting…" : title}
+          </button>
+        </fieldset>
       </form>
-      {err && (
+      {error && (
         <p className="error" role="alert">
-          {err}
+          {error}
         </p>
       )}
-      {result && <Records data={result} />}
+      {result && (
+        <>
+          <p className="success" role="status">
+            Request accepted.
+          </p>
+          <Records data={result} />
+        </>
+      )}
     </section>
+  );
+}
+const centresSource: RecordSource = {
+  path: "/api/exam/admin/centres?status=ACTIVE",
+  collection: "centres",
+  label: "Centre",
+  searchable: true,
+  describe: (r) => `${r.code} · ${r.name} (${r.districtName})`,
+};
+const cardsSource: RecordSource = {
+  path: "/api/exam/admin/cards?status=READY",
+  collection: "cards",
+  label: "Candidate admit card",
+  searchable: true,
+  filter: (r) => !!r.centre && !!r.shift,
+  describe: (r) =>
+    `${r.rollNumber} · ${r.candidateName} · ${r.centre.code} / ${r.shift.code}`,
+};
+const keysSource: RecordSource = {
+  path: "/api/assess/admin/keys",
+  collection: "keys",
+  label: "Answer key",
+  describe: (r) => `${r.shiftCode} · Version ${r.version} · ${human(r.status)}`,
+};
+const shiftsSource: RecordSource = {
+  path: "/api/exam/public/setup",
+  collection: "shifts",
+  label: "Shift",
+  describe: (r) => `${r.code} · ${r.exam_date} · ${r.start_time}`,
+};
+const sheetsSource: RecordSource = {
+  path: "/api/assess/admin/sheets",
+  collection: "sheets",
+  label: "Answer sheet",
+  searchable: true,
+  filter: (r) => ["MANUAL_REVIEW", "QUARANTINED"].includes(r.status),
+  describe: (r) =>
+    `${r.applicationNo || r.id.slice(0, 8)} · ${r.candidateName || "Unidentified"} · ${human(r.status)}`,
+};
+const objectionsSource: RecordSource = {
+  path: "/api/assess/admin/objections",
+  collection: "objections",
+  label: "Paid objection",
+  filter: (r) => ["PAYMENT_CONFIRMED", "UNDER_REVIEW"].includes(r.status),
+  describe: (r) =>
+    `${r.applicationNo} · ${r.candidateName} · Question ${r.questionNo} · ${r.shiftCode}`,
+};
+const normalsSource: RecordSource = {
+  path: "/api/result/admin/normalisations",
+  collection: "normalisations",
+  label: "Normalisation",
+  describe: (r) =>
+    `Version ${r.version} · ${human(r.status)} · ${r.candidateCount} candidates`,
+};
+const revisionsSource: RecordSource = {
+  path: "/api/result/admin/revisions",
+  collection: "revisions",
+  label: "Revision",
+  filter: (r) => ["DRAFT", "SCHEDULED"].includes(r.status),
+  describe: (r) =>
+    `Revision ${r.revisionNo} · ${human(r.status)} · ${r.reason}`,
+};
+function AnswerResponses({
+  name = "responses",
+  initial = "",
+}: {
+  name?: string;
+  initial?: string;
+}) {
+  return (
+    <label>
+      Responses (150 characters, A–D or - for blank)
+      <textarea
+        name={name}
+        required
+        defaultValue={initial}
+        rows={4}
+        placeholder="ABCD-…"
+      />
+    </label>
+  );
+}
+function responses(form: FormData) {
+  const value = String(form.get("responses") || "")
+    .replace(/\s/g, "")
+    .toUpperCase();
+  if (!/^[A-D-]{150}$/.test(value))
+    throw new Error("Enter exactly 150 responses using A–D or - for blank.");
+  return value;
+}
+function answerQuestions(form: FormData) {
+  const parts = String(form.get("answers") || "")
+    .trim()
+    .toUpperCase()
+    .split(/[\s,]+/);
+  if (
+    parts.length !== 150 ||
+    parts.some((part) => !/^(?:[A-D]{1,4}|-)$/.test(part))
+  )
+    throw new Error(
+      "Enter exactly 150 answers separated by commas or spaces. Use - for a dropped question.",
+    );
+  return parts.map((part, i) => ({
+    questionNo: i + 1,
+    acceptedAnswers: part === "-" ? [] : [...new Set(part)],
+    dropped: part === "-",
+  }));
+}
+function NormalisationFields() {
+  const { data, error, loading, refresh } = useData("/api/exam/public/setup");
+  return (
+    <>
+      <label>
+        Reason
+        <input
+          name="reason"
+          required
+          maxLength={500}
+          defaultValue="Final key"
+        />
+      </label>
+      <label className="check">
+        <input type="checkbox" name="activate" defaultChecked />
+        Activate when all keys are final
+      </label>
+      <details className="objview">
+        <summary>Optional shift corrections</summary>
+        {loading && <p className="muted">Loading shifts…</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}{" "}
+            <button type="button" onClick={refresh}>
+              Retry
+            </button>
+          </p>
+        )}
+        {data?.shifts?.map((shift: Data) => (
+          <div key={shift.id} className="form-grid">
+            <label>
+              {shift.code} mean
+              <input
+                type="number"
+                step="any"
+                name={`mean-${shift.id}`}
+                placeholder="Computed automatically"
+              />
+            </label>
+            <label>
+              {shift.code} standard deviation
+              <input
+                type="number"
+                step="any"
+                min="0"
+                name={`stddev-${shift.id}`}
+                placeholder="Computed automatically"
+              />
+            </label>
+          </div>
+        ))}
+      </details>
+    </>
+  );
+}
+function normalisationOverrides(form: FormData) {
+  const overrides = new Map<string, Data>();
+  for (const [name, value] of form) {
+    const match = /^(mean|stddev)-(.+)$/.exec(name);
+    if (!match || !String(value).trim()) continue;
+    const [, field, shiftId] = match;
+    overrides.set(shiftId, {
+      ...overrides.get(shiftId),
+      shiftId,
+      [field]: Number(value),
+    });
+  }
+  return [...overrides.values()];
+}
+function PublicationFields() {
+  const [mode, setMode] = useState("draft");
+  return (
+    <>
+      <label>
+        Reason
+        <input
+          name="reason"
+          required
+          minLength={3}
+          maxLength={1000}
+          defaultValue="Final result"
+        />
+      </label>
+      <label>
+        Publication mode
+        <select
+          name="mode"
+          value={mode}
+          onChange={(event) => setMode(event.target.value)}
+        >
+          <option value="draft">Save as draft</option>
+          <option value="schedule">Schedule publication</option>
+          <option value="now">Publish immediately</option>
+        </select>
+      </label>
+      {mode === "schedule" && (
+        <label>
+          Publication date and time (local time)
+          <input type="datetime-local" name="publishAt" required />
+        </label>
+      )}
+    </>
   );
 }
 const adminPages: Record<string, string[]> = {
@@ -938,7 +1715,7 @@ const adminPages: Record<string, string[]> = {
   REVIEWER: ["Review queue"],
   SUBJECT_EXPERT: ["Answer keys", "Review objections", "Scoring"],
   RESULT_ADMIN: ["Results", "Normalisation", "Publication"],
-  HELPDESK: ["Applications"],
+  HELPDESK: ["Applications", "Attendance"],
   DEPARTMENT: ["Selections"],
 };
 const panels: Record<string, [string, string][]> = {
@@ -986,7 +1763,10 @@ const panels: Record<string, [string, string][]> = {
   ],
   Selections: [["/api/result/departments/me", "Selected candidates"]],
 };
-function Admin({ page }: { page: string }) {
+function Admin({ page, role }: { page: string; role: string }) {
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((n) => n + 1);
+  const operation = { refresh, revision };
   return (
     <>
       {page === "Allocation" && (
@@ -1000,117 +1780,422 @@ function Admin({ page }: { page: string }) {
             label="Start allocation"
             path="/api/exam/admin/allocations/run"
             body={{ issueCards: true }}
+            refresh={refresh}
           />
         </section>
       )}
       {page === "Admit cards" && (
         <section className="panel">
-          <Action label="Issue cards" path="/api/exam/admin/cards/issue" />
+          <Action
+            label="Issue cards"
+            path="/api/exam/admin/cards/issue"
+            refresh={refresh}
+          />
           <Action
             label="Retry failed cards"
             path="/api/exam/admin/cards/retry-failed"
+            refresh={refresh}
           />
         </section>
       )}
       {page === "Reconciliation" && (
         <section className="panel">
-          <Action label="Reconcile payments" path="/api/pay/reconcile" />
+          <Action
+            label="Reconcile payments"
+            path="/api/pay/reconcile"
+            refresh={refresh}
+          />
         </section>
       )}
       {(panels[page] || []).map(([path, title]) => (
-        <DataPanel key={path} path={path} title={title} />
+        <DataPanel key={`${path}:${revision}`} path={path} title={title} />
       ))}
       {page === "Centres" && (
-        <Command
+        <Operation
+          {...operation}
           title="Cancel centre"
-          path="/api/exam/admin/centres/:id/cancel"
+          source={centresSource}
+          confirm="Cancel this centre and initiate reallocation."
+          execute={(_, record) =>
+            api(`/api/exam/admin/centres/${record!.id}/cancel`, "POST", {})
+          }
         />
       )}
-      {page === "Attendance" && (
-        <Command
-          title="Record attendance"
-          path="/api/exam/admin/attendance"
-          template={{
-            centreId: "",
-            shiftId: "",
-            candidateId: "",
-            status: "PRESENT",
-          }}
-        />
-      )}
+      {page === "Attendance" &&
+        (role === "SCANNING_OPERATOR" ? (
+          <p className="muted">
+            Attendance is recorded by the examination administrator or helpline.
+          </p>
+        ) : (
+          <Operation
+            {...operation}
+            title="Record attendance"
+            source={cardsSource}
+            fields={() => (
+              <label>
+                Attendance status
+                <select name="status">
+                  <option value="PRESENT">Present</option>
+                  <option value="ABSENT">Absent</option>
+                </select>
+              </label>
+            )}
+            execute={(form, record) =>
+              api("/api/exam/admin/attendance", "POST", {
+                centreId: record!.centre.id,
+                shiftId: record!.shift.id,
+                candidateId: record!.candidateId,
+                status: form.get("status"),
+              })
+            }
+          />
+        ))}
       {page === "Scanning" && (
-        <Command
-          title="Simulate a scanning hub upload"
-          path="/sim/hub/upload"
-          template={{
-            hubId: "HUB01",
-            batchKey: "batch-01",
-            centreId: "",
-            shiftId: "",
-            sheets: [],
-          }}
-        />
+        <>
+          <Operation
+            {...operation}
+            title="Simulate scanning hub upload"
+            source={cardsSource}
+            fields={() => (
+              <>
+                <label>
+                  Hub ID
+                  <input
+                    name="hubId"
+                    required
+                    maxLength={64}
+                    defaultValue="HUB01"
+                  />
+                </label>
+                <label>
+                  Batch reference (leave blank to generate)
+                  <input name="batchKey" maxLength={160} />
+                </label>
+                <label>
+                  Sheet type
+                  <select name="kind">
+                    <option value="valid">Valid</option>
+                    <option value="unreadable">Unreadable</option>
+                    <option value="corrupt">Corrupt</option>
+                    <option value="mismatch">Mismatched identity</option>
+                  </select>
+                </label>
+                <AnswerResponses initial={"A".repeat(150)} />
+                <label>
+                  Interrupt after parts (optional failure simulation)
+                  <input
+                    type="number"
+                    min="0"
+                    max="100000"
+                    name="failAfterParts"
+                    placeholder="Leave blank to complete upload"
+                  />
+                </label>
+              </>
+            )}
+            execute={async (form, record) => {
+              const hubId = form.get("hubId");
+              const batchKey =
+                form.get("batchKey") ||
+                `web-${Date.now()}-${crypto.randomUUID()}`;
+              const result = await api("/sim/hub/upload", "POST", {
+                hubId,
+                batchKey,
+                centreId: record!.centre.id,
+                shiftId: record!.shift.id,
+                sheets: [
+                  {
+                    candidateId: record!.candidateId,
+                    applicationId: record!.applicationId,
+                    responses: responses(form),
+                    kind: form.get("kind"),
+                  },
+                ],
+                failAfterParts: String(form.get("failAfterParts") || "").trim()
+                  ? Number(form.get("failAfterParts"))
+                  : undefined,
+                token: sessionStorage.getItem("ph-token"),
+              });
+              return { hubId, batchKey, ...result };
+            }}
+          />
+          <Operation
+            {...operation}
+            title="Resume interrupted upload"
+            fields={() => (
+              <>
+                <label>
+                  Hub ID
+                  <input name="hubId" defaultValue="HUB01" required />
+                </label>
+                <label>
+                  Batch reference
+                  <input name="batchKey" required />
+                </label>
+              </>
+            )}
+            execute={(form) =>
+              api("/sim/hub/resume", "POST", {
+                hubId: form.get("hubId"),
+                batchKey: form.get("batchKey"),
+                token: sessionStorage.getItem("ph-token"),
+              })
+            }
+          />
+        </>
       )}
       {page === "Review queue" && (
-        <Command
+        <Operation
+          {...operation}
           title="Resolve sheet"
-          path="/api/assess/admin/sheets/:id/resolve"
-          template={{ responses: "" }}
+          source={sheetsSource}
+          fields={(record) => (
+            <>
+              <p className="muted">{record?.reviewReason}</p>
+              <AnswerResponses
+                key={record?.id}
+                initial={record?.responseString || ""}
+              />
+              <label>
+                Review note
+                <textarea name="note" maxLength={500} />
+              </label>
+            </>
+          )}
+          execute={(form, record) =>
+            api(`/api/assess/admin/sheets/${record!.id}/resolve`, "POST", {
+              responses: responses(form),
+              note: form.get("note"),
+            })
+          }
         />
       )}
       {page === "Answer keys" && (
         <>
-          <Command
+          <Operation
+            {...operation}
             title="Create answer key"
-            path="/api/assess/admin/keys"
-            template={{
-              shiftId: "",
-              notes: "",
-              questions: Array.from({ length: 150 }, (_, i) => ({
-                questionNo: i + 1,
-                acceptedAnswers: ["A"],
-                dropped: false,
-              })),
-            }}
+            source={shiftsSource}
+            fields={() => (
+              <>
+                <label>
+                  Answers (150, separated by spaces or commas; AC accepts
+                  either; - drops a question)
+                  <textarea
+                    name="answers"
+                    required
+                    rows={6}
+                    defaultValue={Array(150).fill("A").join(" ")}
+                  />
+                </label>
+                <label>
+                  Notes
+                  <textarea name="notes" maxLength={1000} />
+                </label>
+              </>
+            )}
+            execute={(form, record) =>
+              api("/api/assess/admin/keys", "POST", {
+                shiftId: record!.id,
+                notes: form.get("notes"),
+                questions: answerQuestions(form),
+              })
+            }
           />
-          <Command
+          <Operation
+            {...operation}
             title="Publish answer key"
-            path="/api/assess/admin/keys/:id/publish"
-            template={{ status: "PROVISIONAL" }}
+            source={{ ...keysSource, filter: (r) => r.status === "DRAFT" }}
+            fields={() => (
+              <label>
+                Publication status
+                <select name="status">
+                  <option value="PROVISIONAL">Provisional</option>
+                  <option value="FINAL">Final</option>
+                </select>
+              </label>
+            )}
+            confirm="Publish this key and enqueue scoring."
+            execute={(form, record) =>
+              api(`/api/assess/admin/keys/${record!.id}/publish`, "POST", {
+                status: form.get("status"),
+              })
+            }
           />
         </>
       )}
       {page === "Scoring" && (
-        <Command
-          title="Run scoring"
-          path="/api/assess/admin/scoring/run"
-          template={{ keyId: "" }}
-        />
+        <>
+          <section className="panel">
+            <Action
+              label="Score all active keys"
+              path="/api/assess/admin/scoring/run"
+              refresh={refresh}
+            />
+          </section>
+          <Operation
+            {...operation}
+            title="Score selected key"
+            source={{
+              ...keysSource,
+              filter: (r) => ["PROVISIONAL", "FINAL"].includes(r.status),
+            }}
+            execute={(_, record) =>
+              api("/api/assess/admin/scoring/run", "POST", {
+                keyId: record!.id,
+              })
+            }
+          />
+        </>
       )}
       {page === "Review objections" && (
-        <Command
+        <Operation
+          {...operation}
           title="Review objection"
-          path="/api/assess/admin/objections/:id/review"
-          template={{ decision: "UPHELD", resolution: "" }}
+          source={objectionsSource}
+          fields={(record) => (
+            <>
+              {record && (
+                <Records
+                  data={{
+                    reason: record.reason,
+                    originalAnswers: record.originalAnswers,
+                    originalDropped: record.originalDropped,
+                  }}
+                />
+              )}
+              <label>
+                Decision
+                <select name="decision">
+                  <option value="REJECTED">Reject</option>
+                  <option value="UPHELD">Uphold</option>
+                </select>
+              </label>
+              <label>
+                Resolution
+                <textarea
+                  required
+                  name="resolution"
+                  minLength={3}
+                  maxLength={2000}
+                />
+              </label>
+              <label>
+                Corrected accepted answers (optional, e.g. AC or - to drop)
+                <input name="correction" pattern="[A-Da-d]{1,4}|-" />
+              </label>
+            </>
+          )}
+          execute={(form, record) => {
+            const correction = String(
+              form.get("correction") || "",
+            ).toUpperCase();
+            return api(
+              `/api/assess/admin/objections/${record!.id}/review`,
+              "POST",
+              {
+                decision: form.get("decision"),
+                resolution: form.get("resolution"),
+                correction:
+                  form.get("decision") === "UPHELD" && correction
+                    ? {
+                        dropped: correction === "-",
+                        acceptedAnswers:
+                          correction === "-" ? [] : [...new Set(correction)],
+                      }
+                    : undefined,
+              },
+            );
+          }}
         />
       )}
       {page === "Normalisation" && (
-        <Command
+        <Operation
+          {...operation}
           title="Recompute normalisation"
-          path="/api/result/admin/normalisations/recompute"
-          template={{ reason: "Final key" }}
+          fields={() => <NormalisationFields />}
+          execute={(form) =>
+            api("/api/result/admin/normalisations/recompute", "POST", {
+              reason: form.get("reason"),
+              activate: !!form.get("activate"),
+              overrides: normalisationOverrides(form),
+            })
+          }
         />
       )}
       {page === "Publication" && (
-        <Command
-          title="Prepare scheduled result"
-          path="/api/result/admin/revisions"
-          template={{
-            normalisationId: "",
-            reason: "Final result",
-            publishAt: "",
-          }}
-        />
+        <>
+          <Operation
+            {...operation}
+            title="Prepare result revision"
+            source={{
+              ...normalsSource,
+              filter: (r) => r.status !== "SUPERSEDED",
+            }}
+            fields={() => <PublicationFields />}
+            confirm="Apply the selected publication mode."
+            execute={(form, record) =>
+              api("/api/result/admin/revisions", "POST", {
+                normalisationId: record!.id,
+                reason: form.get("reason"),
+                publishNow: form.get("mode") === "now",
+                draft: form.get("mode") === "draft",
+                publishAt:
+                  form.get("mode") === "schedule"
+                    ? new Date(String(form.get("publishAt"))).toISOString()
+                    : undefined,
+              })
+            }
+          />
+          <Operation
+            {...operation}
+            title="Schedule result revision"
+            source={revisionsSource}
+            fields={() => (
+              <label>
+                Publication date and time (local time)
+                <input name="publishAt" type="datetime-local" required />
+              </label>
+            )}
+            execute={(form, record) =>
+              api(
+                `/api/result/admin/revisions/${record!.id}/schedule`,
+                "POST",
+                {
+                  publishAt: new Date(
+                    String(form.get("publishAt")),
+                  ).toISOString(),
+                },
+              )
+            }
+          />
+          <Operation
+            {...operation}
+            title="Publish result revision"
+            source={revisionsSource}
+            confirm="Publish this result revision to candidates and departments."
+            execute={(_, record) =>
+              api(
+                `/api/result/admin/revisions/${record!.id}/publish`,
+                "POST",
+                {},
+              )
+            }
+          />
+          <Operation
+            {...operation}
+            title="Cancel result revision"
+            source={revisionsSource}
+            confirm="Cancel this unpublished revision."
+            execute={(_, record) =>
+              api(
+                `/api/result/admin/revisions/${record!.id}/cancel`,
+                "POST",
+                {},
+              )
+            }
+          />
+        </>
       )}
     </>
   );
@@ -1124,16 +2209,29 @@ const candidatePages = [
   "Results",
   "Notifications",
 ];
-const icons = [
-  LayoutDashboard,
-  FileText,
-  CreditCard,
-  Ticket,
-  ListChecks,
-  Trophy,
-  Bell,
-  Users,
-];
+const pageIcons: Record<string, typeof LayoutDashboard> = {
+  Overview: LayoutDashboard,
+  Application: FileText,
+  Applications: FileText,
+  Payments: CreditCard,
+  "Admit card": Ticket,
+  "Admit cards": Ticket,
+  Objections: ListChecks,
+  "Review objections": ListChecks,
+  Results: Trophy,
+  Notifications: Bell,
+  Centres: Building2,
+  Allocation: Users,
+  Attendance: ClipboardCheck,
+  Scanning: ScanLine,
+  "Answer keys": KeyRound,
+  Scoring: Gauge,
+  Normalisation: Scale,
+  Publication: Send,
+  Reconciliation: CreditCard,
+  "Review queue": ListChecks,
+  Selections: CheckCircle2,
+};
 const pageByPath: Record<string, string> = {
   "/results": "Results",
   "/admit-card": "Admit card",
@@ -1197,8 +2295,8 @@ function App() {
             : roleLabel(user.role)}
         </div>
         <nav>
-          {pages.map((p, i) => {
-            const Icon = icons[i % icons.length];
+          {pages.map((p) => {
+            const Icon = pageIcons[p] || LayoutDashboard;
             return (
               <button
                 key={p}
@@ -1245,9 +2343,7 @@ function App() {
           <span>
             Recruitment examination <span className="muted">/</span> {active}
           </span>
-          <span className="portal-tag">
-            <ShieldCheck size={15} /> Secure workspace
-          </span>
+          <span className="portal-tag">{roleLabel(user.role)}</span>
         </header>
         <div className="content">
           <div className="page-title">
@@ -1262,9 +2358,9 @@ function App() {
             <span className="environment">Demo environment</span>
           </div>
           {user.role === "CANDIDATE" ? (
-            <Candidate page={active} />
+            <Candidate key={active} page={active} />
           ) : (
-            <Admin page={active} />
+            <Admin key={active} page={active} role={user.role} />
           )}
         </div>
       </main>

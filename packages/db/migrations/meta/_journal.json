@@ -15,6 +15,13 @@
       "when": 1797658768651,
       "tag": "0001_faulty_scarlet_spider",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797661886386,
+      "tag": "0002_repair_result_candidate_profiles",
+      "breakpoints": true
     }
   ]
 }

@@ -53,14 +53,17 @@ import {
 
 export const router: Router = Router();
 
-const dob = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const dob = z.iso.date().refine((value) => value <= new Date().toISOString().slice(0, 10), "Date of birth cannot be in the future");
 
 const registerSchema = z.object({
   email: z.string().email().max(200),
   password: z.string().min(8).max(100),
-  name: z.string().min(2).max(120),
+  name: z.string().trim().min(2).max(120),
   dob,
-  phone: z.string().min(8).max(20).optional(),
+  phone: z.preprocess(
+    (value) => typeof value === "string" && !value.trim() ? undefined : value,
+    z.string().trim().min(8).max(20).optional(),
+  ),
 });
 
 const loginSchema = z.object({
@@ -290,6 +293,7 @@ router.post("/api/app/auth/logout", (_req, res) => {
 
 router.get(
   "/api/app/auth/me",
+  requireRole("CANDIDATE", "DEPARTMENT", ...STAFF_ROLES),
   asyncHandler(async (req, res) => {
     const auth = req.auth!;
     const rows = await db().select().from(users).where(eq(users.id, auth.sub)).limit(1);
@@ -321,6 +325,7 @@ router.get(
 
 router.get(
   "/api/app/applications/me",
+  requireRole("CANDIDATE"),
   asyncHandler(async (req, res) => {
     const candidateId = assertCandidate(req.auth);
     const context = await candidateContext(candidateId);
@@ -351,6 +356,7 @@ router.get(
 
 router.post(
   "/api/app/applications",
+  requireRole("CANDIDATE"),
   asyncHandler(async (req, res) => {
     const candidateId = assertCandidate(req.auth);
     const existing = await db()
@@ -385,6 +391,7 @@ router.post(
 
 router.patch(
   "/api/app/applications/:id",
+  requireRole("CANDIDATE"),
   asyncHandler(async (req, res) => {
     const body = patchSchema.parse(req.body);
     const app = await requireOwnedApplication(req.params.id, req.auth!.candidateId);
@@ -418,6 +425,7 @@ router.patch(
 
 router.put(
   "/api/app/applications/:id/preferences",
+  requireRole("CANDIDATE"),
   asyncHandler(async (req, res) => {
     const body = preferenceSchema.parse(req.body);
     const app = await requireOwnedApplication(req.params.id, req.auth!.candidateId);
@@ -443,6 +451,7 @@ router.put(
 
 router.put(
   "/api/app/applications/:id/photo",
+  requireRole("CANDIDATE"),
   raw({ type: () => true, limit: "5mb" }),
   asyncHandler(async (req, res) => {
     const app = await requireOwnedApplication(req.params.id, req.auth!.candidateId);
@@ -488,6 +497,7 @@ router.put(
 
 router.post(
   "/api/app/applications/:id/submit",
+  requireRole("CANDIDATE"),
   asyncHandler(async (req, res) => {
     const app = await requireOwnedApplication(req.params.id, req.auth!.candidateId);
     if (app.status !== "DRAFT") throw conflict("Application is already submitted");
@@ -534,6 +544,7 @@ router.post(
 
 router.get(
   "/api/app/applications/:id/history",
+  requireRole("CANDIDATE", ...STAFF_ROLES),
   asyncHandler(async (req, res) => {
     const app = await loadApplication(req.params.id);
     if (!app) throw notFound("Application not found");

@@ -116,7 +116,7 @@ function mapCard(row: CardRow) {
     qrToken: row.qr_token,
     verifyUrl: `${env().PUBLIC_ORIGIN}/verify/${row.qr_token}`,
     priority: row.priority,
-    examDate: typeof row.exam_date === "string" ? row.exam_date.slice(0, 10) : row.exam_date,
+    examDate: row.exam_date,
     reportingTime: row.reporting_time,
     seatNo: row.seat_no,
     rollNumber: row.application_no || row.application_id.slice(0, 8).toUpperCase(),
@@ -138,7 +138,7 @@ function mapCard(row: CardRow) {
           endTime: row.end_time,
         }
       : null,
-    downloadUrl: row.s3_key ? `/api/exam/cards/${row.id}/download` : null,
+    downloadUrl: row.status === "READY" && row.s3_key ? `/api/exam/cards/${row.id}/download` : null,
     failureReason: row.failure_reason,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -149,7 +149,7 @@ function mapCard(row: CardRow) {
 
 const CARD_SELECT = `
   select c.id, c.candidate_id, c.application_id, c.allocation_id, c.version, c.status, c.qr_token,
-    c.priority, c.centre_id, c.shift_id, c.exam_date, c.reporting_time, c.s3_key, c.failure_reason,
+    c.priority, c.centre_id, c.shift_id, c.exam_date::text as exam_date, c.reporting_time, c.s3_key, c.failure_reason,
     c.created_at, c.updated_at, c.superseded_at, c.revoked_at,
     a.seat_no,
     ct.name as centre_name, ct.code as centre_code, ct.address as centre_address, d.name as district_name,
@@ -200,7 +200,7 @@ export function createRouter(bus: Bus): Router {
         valid,
         cardId: row.id,
         version: row.version,
-        examDate: row.exam_date ? String(row.exam_date).slice(0, 10) : null,
+        examDate: row.exam_date || null,
         reportingTime: row.reporting_time,
         seatNo: row.seat_no,
         centre: row.centre_name
@@ -227,7 +227,7 @@ export function createRouter(bus: Bus): Router {
   router.get(
     "/api/exam/public/setup",
     asyncHandler(async (_req, res) => {
-      const shifts = await pg()`select id, code, exam_date, start_time, end_time, reporting_time, paper_code from examination.shifts order by code`;
+      const shifts = await pg()`select id, code, exam_date::text as exam_date, start_time, end_time, reporting_time, paper_code from examination.shifts order by code`;
       const [counts] = await pg()`select
         (select count(*)::int from examination.districts) as districts,
         (select count(*)::int from examination.centres where status = 'ACTIVE') as active_centres,
@@ -326,7 +326,7 @@ export function createRouter(bus: Bus): Router {
         .where(eq(allocationRuns.examId, DEFAULT_EXAM_ID))
         .orderBy(desc(allocationRuns.createdAt))
         .limit(1);
-      const shifts = await pg()`select id, code, exam_date, start_time, end_time, reporting_time from examination.shifts order by code`;
+      const shifts = await pg()`select id, code, exam_date::text as exam_date, start_time, end_time, reporting_time from examination.shifts order by code`;
       const cardsByStatus = Object.fromEntries(cardRows.map((r) => [r.status, r.n]));
       const jobsByStatus = Object.fromEntries(jobRows.map((r) => [r.status, r.n]));
 

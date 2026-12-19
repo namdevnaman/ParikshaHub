@@ -69,6 +69,7 @@ async function loadObligationForAuth(id: string, auth: { role: string; candidate
 
 router.post(
   "/api/pay/obligations/:id/pay",
+  requireRole("CANDIDATE", "FINANCE", "EXAM_ADMIN"),
   asyncHandler(async (req, res) => {
     const body = paySchema.parse(req.body || {});
     const auth = req.auth;
@@ -398,6 +399,7 @@ router.post(
 
 router.get(
   "/api/pay/obligations/mine",
+  requireRole("CANDIDATE"),
   asyncHandler(async (req, res) => {
     const auth = req.auth!;
     if (!auth.candidateId) {
@@ -416,6 +418,7 @@ router.get(
 
 router.get(
   "/api/pay/obligations/by-objection/:objectionId",
+  requireRole("CANDIDATE", "FINANCE", "EXAM_ADMIN", "HELPDESK"),
   asyncHandler(async (req, res) => {
     const auth = req.auth!;
     const [obligation] = await db()
@@ -443,6 +446,7 @@ router.get(
 
 router.get(
   "/api/pay/obligations/:id",
+  requireRole("CANDIDATE", "FINANCE", "EXAM_ADMIN", "HELPDESK"),
   asyncHandler(async (req, res) => {
     const obligation = await loadObligationForAuth(req.params.id, req.auth!);
     const paymentRows = await db()

@@ -90,7 +90,6 @@ async function payment() {
       password,
       name: "Scenario Candidate",
       dob: "2000-01-01",
-      phone: "+919876543211",
     });
   }
   const token = auth.token;
@@ -148,6 +147,13 @@ async function payment() {
     (v) => ["CONFIRMED", "ALLOCATED"].includes(v.application.status),
     "confirmation",
   );
+  const identity = await until(
+    () => pg()`select cp.name, cp.dob::text as dob, cp.phone, c.full_name as expected_name, c.dob::text as expected_dob from result.candidate_profiles cp join application.candidates c on c.id=cp.candidate_id where cp.candidate_id=${app.candidateId}::uuid`,
+    (rows) => rows.length === 1,
+    "confirmed candidate identity in result projection",
+  );
+  assert.equal(identity[0].name, identity[0].expected_name);
+  assert.equal(identity[0].dob, identity[0].expected_dob);
   await pause(600);
   const final = await request("/api/pay/obligations/" + id, token);
   assert.equal(final.obligation.status, "PAID");
@@ -208,10 +214,10 @@ async function cards() {
   const user = await login("cand001");
   const { active } = await request("/api/exam/cards/me", user);
   assert.ok(active);
-  assert.equal(
-    (await request("/api/exam/verify/" + active.qrToken)).valid,
-    true,
-  );
+  const verified = await request("/api/exam/verify/" + active.qrToken);
+  assert.equal(verified.valid, true);
+  assert.match(active.examDate, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(verified.examDate, active.examDate);
   const r = await fetch(base + active.downloadUrl, {
     headers: { authorization: "Bearer " + user },
   });
@@ -503,6 +509,10 @@ async function publication() {
       "scheduled revision",
     );
     assert.equal(published.revision.id, revision.id);
+    const scenarioCandidate = await login(`scenario-${seed}`);
+    const scenarioResult = await request("/api/result/me", scenarioCandidate);
+    assert.equal(scenarioResult.candidate.name, "Scenario Candidate");
+    assert.equal(scenarioResult.candidate.dob, "2000-01-01");
   } finally {
     await request("/api/result/admin/clock", admin, { reset: true });
   }

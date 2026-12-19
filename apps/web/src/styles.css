@@ -1,8 +1,5 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom
- * nav: role-specific sidebar · signature: recruitment workflow · states: loading, empty, error, full
- * axes: restrained utility · contrast: checked */
-/* critique: dense operations screens use records and clear state feedback. */
 :root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --bg: #f5f7f4;
   --surface: #fdfefc;
   --ink: #20312b;
@@ -53,8 +50,26 @@ button {
   align-items: center;
   gap: 8px;
   transition:
-    background-color 0.15s,
-    transform 0.12s;
+    background-color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+::selection {
+  background: var(--soft);
+  color: var(--ink);
+}
+input,
+textarea,
+select {
+  caret-color: var(--brand);
+}
+.table-scroll::-webkit-scrollbar,
+.main::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.table-scroll::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 5px;
 }
 button:hover {
   background: var(--brand-light);
@@ -69,6 +84,7 @@ button:disabled {
   cursor: wait;
 }
 button:focus-visible,
+a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
@@ -200,7 +216,7 @@ h3 {
   background: var(--surface);
 }
 .signin {
-  width: min(100%, 460px);
+  width: min(100%, 600px);
 }
 .signin h2 {
   font-size: 30px;
@@ -241,31 +257,16 @@ textarea {
   background: none;
   margin-top: 16px;
 }
-.demo {
-  border-top: 1px solid var(--border);
-  margin-top: 28px;
-  padding-top: 20px;
-}
-.demo p {
-  margin: 8px 0 16px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.role-grid {
+.user-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-}
-.role-grid button {
-  font-size: 12px;
-  justify-content: flex-start;
-  font-weight: 500;
-  padding: 8px 8px;
-}
-.user-grid {
-  display: grid;
-  gap: 8px;
   margin-top: 24px;
+}
+@media (max-width: 560px) {
+  .user-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .user-card {
   display: flex;
@@ -278,11 +279,15 @@ textarea {
   border-radius: 10px;
   background: var(--surface);
   cursor: pointer;
-  transition: border-color 120ms ease, transform 120ms ease;
+  transition:
+    border-color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
 }
-.user-card:hover:not(:disabled) {
-  border-color: var(--brand);
-  transform: translateX(2px);
+@media (hover: hover) and (pointer: fine) {
+  .user-card:hover:not(:disabled) {
+    border-color: var(--brand);
+    transform: translateX(2px);
+  }
 }
 .user-card:disabled {
   opacity: 0.55;
@@ -291,19 +296,6 @@ textarea {
 .user-card:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
-}
-.avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--brand);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
 }
 .user-card-text {
   display: grid;
@@ -397,11 +389,12 @@ textarea {
   place-items: center;
   background: var(--brand-light);
   color: var(--brand);
-  width: 35px;
-  height: 35px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
+  font-size: 13px;
   font-weight: 700;
-  flex-shrink: 0;
+  flex: none;
 }
 .sidebar-bottom div {
   overflow: hidden;
@@ -500,7 +493,7 @@ textarea {
 }
 .record-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
 }
 .record-wide {
@@ -523,7 +516,65 @@ textarea {
 }
 .field strong {
   font-weight: 550;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.idval {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.urlval {
+  color: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--soft);
+  text-underline-offset: 3px;
   overflow-wrap: anywhere;
+}
+.urlval:hover {
+  color: var(--brand-dark);
+  text-decoration-color: currentColor;
+}
+button.urlval {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  text-align: left;
+}
+button.urlval:disabled {
+  color: var(--muted);
+}
+.download-error {
+  display: block;
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 400;
+}
+.objview dl {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  min-width: 220px;
+}
+.objview dl > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 10px;
+}
+.objview dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.objview dd {
+  margin: 0;
+  min-width: 0;
 }
 .table-scroll {
   overflow: auto;
@@ -534,26 +585,28 @@ textarea {
 table {
   border-collapse: collapse;
   min-width: 100%;
-  white-space: nowrap;
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
 }
 th,
 td {
-  padding: 12px 12px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border);
-  max-width: 280px;
-  overflow-wrap: anywhere;
+  max-width: 320px;
+  overflow-wrap: break-word;
 }
 th {
   background: var(--bg);
   color: var(--muted);
   font-weight: 600;
-  position: static;
+  font-size: 12px;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 td {
-  white-space: normal;
-  vertical-align: top;
+  vertical-align: middle;
 }
 .status {
   display: inline-flex;
@@ -646,11 +699,6 @@ td {
   display: grid;
   gap: 24px;
 }
-pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 12px;
-}
 summary {
   cursor: pointer;
   color: var(--brand);
@@ -708,9 +756,6 @@ summary {
   .page-title {
     align-items: flex-start;
   }
-  .role-grid {
-    grid-template-columns: 1fr 1fr;
-  }
   .payment-row {
     flex-wrap: wrap;
   }
@@ -723,3 +768,14 @@ summary {
     transition: none !important;
   }
 }
+
+.pagination, .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.pagination span { font-size: 0.85rem; color: var(--muted, #64748b); }
+.operation-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.operation-fields > .pagination { margin: 0 0 1rem; }

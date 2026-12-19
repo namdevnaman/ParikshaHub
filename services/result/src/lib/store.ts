@@ -917,7 +917,7 @@ export async function getCandidateResult(candidateId: string): Promise<Candidate
   if (!meta) throw new ApiError(404, "RESULT_NOT_PUBLISHED", "Results have not been published yet");
 
   const r = redis();
-  const cacheKey = `result:entry:${meta.revisionId}:${candidateId}`;
+  const cacheKey = `result:entry:v2:${meta.revisionId}:${candidateId}`;
   let base: any | null = null;
   const cached = await r.get(cacheKey);
   if (cached) {

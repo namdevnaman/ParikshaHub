@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   candidateProfiles,
@@ -18,9 +18,9 @@ const logger = getLogger("result:consumers");
 const confirmedSchema = z.object({
   candidateId: z.string().uuid(),
   applicationId: z.string().uuid(),
-  candidateName: z.string().optional().default("Candidate"),
-  dob: z.string().optional().default("1990-01-01"),
-  phone: z.string().optional(),
+  candidateName: z.string(),
+  dob: z.iso.date(),
+  phone: z.string().nullish(),
   examId: z.string().uuid().optional(),
   applicationNo: z.string().optional(),
 });
@@ -132,20 +132,16 @@ export async function registerConsumers(bus: Bus): Promise<void> {
                 computedAt: p.computedAt ? new Date(p.computedAt) : new Date(),
               },
             });
-          await tx
-            .insert(candidateProfiles)
-            .values({
-              candidateId: p.candidateId,
-              applicationId: p.applicationId,
-              name: "Candidate",
-              dob: "1990-01-01",
-              shiftId: p.shiftId,
-              updatedAt: new Date(),
-            })
-            .onConflictDoUpdate({
-              target: candidateProfiles.candidateId,
-              set: { shiftId: p.shiftId, updatedAt: new Date() },
-            });
+          // Scores can arrive before the confirmation event. Use the recorded
+          // candidate identity instead of inserting a fabricated name or DOB.
+          await tx.execute(sql`
+            insert into result.candidate_profiles (candidate_id, application_id, name, dob, phone, shift_id, updated_at)
+            select c.id, a.id, c.full_name, c.dob, c.phone, ${p.shiftId}::uuid, now()
+            from application.candidates c join application.applications a on a.candidate_id = c.id
+            where c.id = ${p.candidateId}::uuid and a.id = ${p.applicationId}::uuid
+            on conflict (candidate_id) do update set
+              shift_id = excluded.shift_id, updated_at = now()
+          `);
         });
         return;
       }
