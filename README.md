@@ -17,6 +17,8 @@ The system prioritises financial correctness, capacity-safe seat allocation, dur
 | Solution document           | [docs/solution.md](docs/solution.md)                                           |
 | Interface reference         | [docs/openapi.yaml](docs/openapi.yaml) and [docs/events.md](docs/events.md)    |
 | Operations document         | [docs/operations.md](docs/operations.md)                                       |
+| Brand kit                   | [docs/brand/BRANDKIT.md](docs/brand/BRANDKIT.md)                               |
+| Design system               | [docs/brand/DESIGN_SYSTEM.md](docs/brand/DESIGN_SYSTEM.md)                     |
 | Public GitHub repository    | [namdevnaman/ParikshaHub](https://github.com/namdevnaman/ParikshaHub)          |
 | Public demonstration        | [https://parikshahub-qlyp.onrender.com](https://parikshahub-qlyp.onrender.com) |
 | Public health check         | [Deployment health](https://parikshahub-qlyp.onrender.com/health)              |
@@ -30,6 +32,7 @@ The live examination scenarios ran on reduced-size fixtures with up to 121 confi
 
 - [Quick start](#quick-start)
 - [Demo accounts and portal capabilities](#demo-accounts-and-portal-capabilities)
+- [Brand and design system](#brand-and-design-system)
 - [Assessment requirements](#assessment-requirements)
 - [Architecture and technology stack](#architecture-and-technology-stack)
 - [End-to-end examination workflow](#end-to-end-examination-workflow)
@@ -128,6 +131,13 @@ The sign-in screen includes one-click demo access to the displayed roles. Email/
 | `dept-finance`      | Recruiting department     | Finance Department selections for the current published result.                                                                                                                                        |
 
 Public QR-card verification is available through the card's verification link without candidate authentication. Candidate payment records, personal application data and protected PDF downloads use account and ownership checks.
+
+## Brand and design system
+
+The portal uses self-hosted IBM Plex Sans and IBM Plex Mono, the forest-and-paper palette and a three-layer token architecture in `apps/web/src/tokens.css`. Logo files and font licences live in `apps/web/public/brand` and `apps/web/public/fonts`.
+
+- [Brand kit](docs/brand/BRANDKIT.md): logo system, palette, contrast, type roles, voice and usage rules.
+- [Design system](docs/brand/DESIGN_SYSTEM.md): tokens, layout, components, states, accessibility and the review checklist.
 
 ## Assessment requirements
 
@@ -578,7 +588,7 @@ parikshahub/
 ├── tests/                    Unit and live integration tests
 ├── load-tests/               Result lookup load runners
 ├── scripts/                  Seed, migration, development and planner benchmark
-├── docs/                     Solution, interfaces, operations and demo video
+├── docs/                     Solution, interfaces, operations, brand and demo video
 ├── Dockerfile
 ├── docker-compose.yml
 └── README.md
@@ -594,6 +604,7 @@ parikshahub/
 | OpenAPI for HTTP and department interfaces                                                                                | [docs/openapi.yaml](docs/openapi.yaml)                                        |
 | Messages, versions, producers, consumers, queues, retry and signature contracts                                           | [docs/events.md](docs/events.md)                                              |
 | Operational capacity, recovery, monitoring, load and monthly cost estimate                                                | [docs/operations.md](docs/operations.md)                                      |
+| Brand kit and interface design system                                                                                     | [docs/brand/BRANDKIT.md](docs/brand/BRANDKIT.md) and [docs/brand/DESIGN_SYSTEM.md](docs/brand/DESIGN_SYSTEM.md) |
 | Public GitHub repository                                                                                                  | [Public GitHub repository](https://github.com/namdevnaman/ParikshaHub)        |
 | Public live deployment with demo data                                                                                     | [Public Render demonstration](https://parikshahub-qlyp.onrender.com)          |
 | Walkthrough video and public sharing link                                                                                 | [Local narrated walkthrough](docs/parikshahub-demo.mp4), sharing link pending |

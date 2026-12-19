@@ -33,6 +33,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
+import "./tokens.css";
 import "./styles.css";
 import { formatTimestamp, recordLink } from "./record-format";
 
@@ -1168,7 +1169,7 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
   return (
     <div className="login-shell">
       <aside className="login-aside">
-        <Brand />
+        <Brand inverse />
         <div>
           <h1>Check your application, admit card and result.</h1>
           <p>Sign in to apply, pay the fee and download your admit card.</p>
@@ -1371,12 +1372,20 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
     </div>
   );
 }
-function Brand() {
+function Brand({ inverse = false }: { inverse?: boolean }) {
   return (
     <div className="brand">
-      <div className="brand-mark">
-        <ShieldCheck size={26} />
-      </div>
+      <img
+        className="brand-mark"
+        src={
+          inverse
+            ? "/brand/parikshahub-mark-inverse.svg"
+            : "/brand/parikshahub-mark.svg"
+        }
+        alt=""
+        width={42}
+        height={42}
+      />
       <div>
         <strong>ParikshaHub</strong>
         <span>Recruitment Board</span>
