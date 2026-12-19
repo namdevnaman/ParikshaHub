@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { PNG } from "pngjs";
 import { closeDb, pg } from "@ph/db";
 import { scenarios, scenarioOrder } from "../scenarios/run";
 afterAll(() => closeDb());
@@ -76,6 +77,39 @@ describe("portal access regressions", () => {
       expect(application.status).toBe(200);
       expect((await application.json()).application.status).toBe("DRAFT");
     }
+  });
+  it("accepts a valid compressed PNG smaller than 200 bytes", async () => {
+    const registered = await call("/api/app/auth/register", undefined, {
+      email: `photo-audit-${crypto.randomUUID()}@example.test`,
+      password: "AuditPassword2026",
+      name: "Photograph audit candidate",
+      dob: "2000-01-01",
+    });
+    expect(registered.status).toBe(201);
+    const { token, application } = await registered.json();
+    const image = new PNG({ width: 64, height: 64 });
+    for (let offset = 0; offset < image.data.length; offset += 4) {
+      image.data[offset] = 80;
+      image.data[offset + 1] = 140;
+      image.data[offset + 2] = 210;
+      image.data[offset + 3] = 255;
+    }
+    const photo = PNG.sync.write(image);
+    expect(photo.length).toBeLessThan(200);
+    const path = `/api/app/applications/${application.id}/photo`;
+    const upload = (body: Uint8Array) =>
+      fetch(base + path, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "image/png" },
+        body: new Uint8Array(body),
+      });
+    expect((await upload(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).status).toBe(400);
+    const saved = await upload(photo);
+    expect(saved.status).toBe(200);
+    const { photoKey } = await saved.json();
+    expect(photoKey).toMatch(/\.png$/);
+    const current = await (await call("/api/app/applications/me", token)).json();
+    expect(current.application.photoKey).toBe(photoKey);
   });
   it("loads every role's dashboard resources", async () => {
     const candidatePaths = [

@@ -457,16 +457,24 @@ router.put(
     const app = await requireOwnedApplication(req.params.id, req.auth!.candidateId);
     if (app.status === "CANCELLED") throw conflict("Application is cancelled");
     const body = req.body as Buffer;
-    if (!Buffer.isBuffer(body) || body.length < 200) {
+    if (!Buffer.isBuffer(body) || !body.length) {
       throw badRequest("Send a PNG or JPEG image in the request body");
     }
     const isPng =
-      body.length > 8 &&
-      body[0] === 0x89 &&
-      body[1] === 0x50 &&
-      body[2] === 0x4e &&
-      body[3] === 0x47;
-    const isJpeg = body[0] === 0xff && body[1] === 0xd8 && body[2] === 0xff;
+      body.length >= 45 &&
+      body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
+      body.readUInt32BE(8) === 13 &&
+      body.toString("ascii", 12, 16) === "IHDR" &&
+      body.readUInt32BE(16) > 0 &&
+      body.readUInt32BE(20) > 0 &&
+      body.toString("ascii", body.length - 8, body.length - 4) === "IEND";
+    const isJpeg =
+      body.length >= 4 &&
+      body[0] === 0xff &&
+      body[1] === 0xd8 &&
+      body[2] === 0xff &&
+      body[body.length - 2] === 0xff &&
+      body[body.length - 1] === 0xd9;
     if (!isPng && !isJpeg) throw badRequest("Only PNG or JPEG photographs are accepted");
     const key = `photos/${app.candidateId}/${newId()}.${isPng ? "png" : "jpg"}`;
     await putObject(key, body, isPng ? "image/png" : "image/jpeg");
