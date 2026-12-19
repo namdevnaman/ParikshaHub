@@ -138,13 +138,24 @@ export async function loadRawRows(
 ): Promise<RawCandidateRow[]> {
   const rows: RawCandidateRow[] = [];
   for (const [shiftId, keyVersionId] of Object.entries(keyVersions)) {
+    // One merit entry per candidate: if duplicate sheets ever reach SCORED
+    // (e.g. the same physical sheet scanned at two hubs with different
+    // checksums), keep only the latest score instead of crashing on the
+    // merit unique constraint. Ingest-side dedupe is the first line of
+    // defence; this is the invariant backstop.
     const found = (await client.execute(dsql`
-      select rs.candidate_id, cp.application_id, rs.shift_id, rs.raw_quarters, rs.wrong,
-        coalesce(cp.dob::text, '9999-12-31') as dob
-      from result.raw_scores rs
-      join assessment.sheets sh on sh.id = rs.sheet_id and sh.status = 'SCORED'
-      join result.candidate_profiles cp on cp.candidate_id = rs.candidate_id
-      where rs.shift_id = ${shiftId}::uuid and rs.key_version_id = ${keyVersionId}::uuid
+      select candidate_id, application_id, shift_id, raw_quarters, wrong, dob
+      from (
+        select distinct on (rs.candidate_id)
+          rs.candidate_id, cp.application_id, rs.shift_id, rs.raw_quarters, rs.wrong,
+          coalesce(cp.dob::text, '9999-12-31') as dob,
+          rs.computed_at
+        from result.raw_scores rs
+        join assessment.sheets sh on sh.id = rs.sheet_id and sh.status = 'SCORED'
+        join result.candidate_profiles cp on cp.candidate_id = rs.candidate_id
+        where rs.shift_id = ${shiftId}::uuid and rs.key_version_id = ${keyVersionId}::uuid
+        order by rs.candidate_id, rs.computed_at desc nulls last, rs.id
+      ) latest
     `)) as unknown as Array<any>;
     for (const r of found) {
       rows.push({
@@ -527,6 +538,9 @@ export async function publishRevision(
     }
     // Revalidate the prepared snapshot at activation: a newer key, late
     // attendance, missing sheet or mismatched score must prevent publication.
+    // QUARANTINED sheets are dispositioned (reason + audit event) and do not
+    // block publication; a PRESENT candidate left without a scored sheet is
+    // still caught by missing_sheets below.
     const [readiness] = await tx.execute(dsql`
       with roster as (
         select a.candidate_id, cs.shift_id, attendance.status
@@ -547,12 +561,12 @@ export async function publishRevision(
         (select count(*)::int from roster where status is null) as missing_attendance,
         (select count(*)::int from roster r where r.status = 'PRESENT' and
           (select count(*) from assessment.sheets sh where sh.candidate_id = r.candidate_id and sh.shift_id = r.shift_id and sh.status = 'SCORED') <> 1) as missing_sheets,
-        (select count(*)::int from assessment.sheets where status <> 'SCORED') as unresolved_sheets,
+        (select count(*)::int from assessment.sheets where status not in ('SCORED', 'QUARANTINED')) as unresolved_sheets,
         (select count(*)::int from roster r left join result.result_entries e on e.revision_id = ${rev.id}::uuid and e.candidate_id = r.candidate_id
           where (r.status = 'PRESENT' and e.id is null) or (r.status = 'ABSENT' and e.id is not null)) as cohort_mismatch,
         (select count(*)::int from result.result_entries e
           left join final_keys k on k.shift_id = e.shift_id
-          left join assessment.sheets sh on sh.candidate_id = e.candidate_id and sh.shift_id = e.shift_id
+          left join assessment.sheets sh on sh.candidate_id = e.candidate_id and sh.shift_id = e.shift_id and sh.status = 'SCORED'
           left join assessment.scores sc on sc.sheet_id = sh.id and sc.key_version_id = k.key_id
           left join roster r on r.candidate_id = e.candidate_id and r.shift_id = e.shift_id
           where e.revision_id = ${rev.id}::uuid and

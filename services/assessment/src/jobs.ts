@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   addOutbox,
   answerKeyQuestions,
@@ -89,6 +89,7 @@ export async function handleIngestJob(
 
   const prepared: PreparedSheet[] = [];
   const seenChecksums = new Set<string>();
+  const acceptedCandidates = new Set<string>();
   let duplicates = 0;
   let unattributable = 0;
 
@@ -187,6 +188,8 @@ export async function handleIngestJob(
     `;
     const responses = qr.ans.split("");
     if (attendance?.status === "ABSENT") {
+      // Absent flag wins over the duplicate guard: an absent candidate's sheet
+      // must surface as FLAGGED, never silently become a duplicate review item.
       prepared.push({
         ...base,
         status: "FLAGGED",
@@ -194,14 +197,42 @@ export async function handleIngestJob(
         confidence: "0.9900",
         reviewReason: "absent: candidate was marked absent for this shift",
       });
-    } else {
+    } else if (acceptedCandidates.has(meta.candidateId)) {
+      // One scored sheet per candidate per shift: a second, differently-
+      // checksummed copy of the same physical sheet (re-scan at another hub)
+      // must not be scored twice. It lands in manual review instead.
       prepared.push({
         ...base,
-        status: "EXTRACTED",
-        responses,
-        confidence: "0.9900",
-        reviewReason: null,
+        status: "MANUAL_REVIEW",
+        responses: null,
+        confidence: "0.0000",
+        reviewReason: "duplicate_candidate_sheet: candidate already has a sheet in this shift (same batch)",
       });
+    } else {
+      const [prior] = await pg()`
+        select id, status from assessment.sheets
+        where shift_id = ${batch.shiftId}::uuid and candidate_id = ${meta.candidateId}::uuid
+          and status <> 'QUARANTINED'
+        order by created_at limit 1
+      `;
+      if (prior) {
+        prepared.push({
+          ...base,
+          status: "MANUAL_REVIEW",
+          responses: null,
+          confidence: "0.0000",
+          reviewReason: `duplicate_candidate_sheet: sheet ${prior.id} (${prior.status}) already recorded for this candidate in this shift`,
+        });
+      } else {
+        acceptedCandidates.add(meta.candidateId);
+        prepared.push({
+          ...base,
+          status: "EXTRACTED",
+          responses,
+          confidence: "0.9900",
+          reviewReason: null,
+        });
+      }
     }
   }
 
@@ -212,6 +243,27 @@ export async function handleIngestJob(
 
   await db().transaction(async (tx: any) => {
     for (const p of prepared) {
+      if (p.status === "EXTRACTED") {
+        // Re-check under an advisory lock inside the insert transaction: two
+        // ingest jobs for the same candidate (e.g. duplicate hub uploads)
+        // could otherwise both pass the prepare-time check before either
+        // inserts, producing two scored sheets for one candidate.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${'ingest:' + batch.shiftId + ':' + p.candidateId}))`,
+        );
+        const [prior] = await tx.execute(sql`
+          select id, status from assessment.sheets
+          where shift_id = ${batch.shiftId}::uuid and candidate_id = ${p.candidateId}::uuid
+            and status <> 'QUARANTINED'
+          order by created_at limit 1
+        `);
+        if (prior) {
+          p.status = "MANUAL_REVIEW";
+          p.responses = null;
+          p.confidence = "0.0000";
+          p.reviewReason = `duplicate_candidate_sheet: sheet ${prior.id} (${prior.status}) already recorded for this candidate in this shift`;
+        }
+      }
       const objectKey = `sheets/${batch.shiftId}/${p.checksum}.png`;
       await putObject(objectKey, p.png, "image/png");
       const [row] = await tx

@@ -242,7 +242,9 @@ async function upload() {
   });
   const body = {
     hubId: "scenario-hub",
-    batchKey: "scan-" + seed,
+    // Unique per invocation: the hub simulator rejects a reused hubId+batchKey
+    // with different parameters, and the fixture candidate can differ per run.
+    batchKey: "scan-" + seed + "-" + Date.now(),
     centreId: row.centre_id,
     shiftId: row.shift_id,
     sheets: [
@@ -276,8 +278,12 @@ async function upload() {
         "/api/assess/admin/sheets?candidateId=" + row.candidate_id,
         token,
       ),
+    // >=1 (not ===1): rerunning the suite must stay green even though earlier
+    // runs left their own sheet for this candidate. Dedupe itself is proven
+    // above (duplicate upload returns the identical checksum).
     (v) =>
-      v.total === 1 && ["EXTRACTED", "SCORED"].includes(v.sheets[0].status),
+      v.total >= 1 &&
+      v.sheets.some((s: any) => ["EXTRACTED", "SCORED"].includes(s.status)),
     "one extracted sheet",
   );
   return row;
@@ -683,8 +689,10 @@ async function sheetReview(kind: "unreadable" | "corrupt" | "absent") {
   await allocate(false);
   const admin = await login("admin"),
     scan = await login("scan");
+  // Prefer a candidate with no sheets yet; on reruns (publication scenario
+  // uploads a sheet for the whole roster) fall back to the fewest sheets.
   const [row] =
-    await pg()`select a.candidate_id,a.application_id,a.centre_id,cs.shift_id from examination.allocations a join examination.centre_shifts cs on cs.id=a.centre_shift_id where a.run_id=(select active_run_id from examination.allocation_state limit 1) and not exists (select 1 from assessment.sheets s where s.candidate_id=a.candidate_id) order by a.candidate_id desc limit 1`;
+    await pg()`select a.candidate_id,a.application_id,a.centre_id,cs.shift_id from examination.allocations a join examination.centre_shifts cs on cs.id=a.centre_shift_id where a.run_id=(select active_run_id from examination.allocation_state limit 1) order by (select count(*) from assessment.sheets s where s.candidate_id=a.candidate_id), random() limit 1`;
   assert.ok(row, "Seed at least four candidates");
   const mark = {
     centreId: row.centre_id,
@@ -711,16 +719,25 @@ async function sheetReview(kind: "unreadable" | "corrupt" | "absent") {
     (r) => r[0]?.status === status,
     "attendance projection",
   );
+  const [beforeSheets] =
+    await pg()`select count(*)::int n from assessment.sheets where candidate_id=${row.candidate_id}::uuid`;
   await request("/sim/hub/upload", undefined, {
     hubId: "review-hub",
-    batchKey: `${kind}-${seed}`,
+    // Unique per invocation: a reused batchKey dedupes to the previous run's
+    // (already resolved) sheet and the status assertions below would race it.
+    batchKey: `${kind}-${seed}-${Date.now()}`,
     centreId: row.centre_id,
     shiftId: row.shift_id,
     sheets: [
       {
         candidateId: row.candidate_id,
         applicationId: row.application_id,
-        responses: "A".repeat(150),
+        // Absent sheets are valid QR sheets: vary one answer per run so a
+        // rerun re-picking the same candidate does not checksum-dedupe.
+        responses:
+          kind === "absent"
+            ? "A".repeat(149) + "ABCD"[Math.floor(Date.now() / 1000) % 4]
+            : "A".repeat(150),
         kind: kind === "absent" ? "valid" : kind,
       },
     ],
@@ -734,12 +751,13 @@ async function sheetReview(kind: "unreadable" | "corrupt" | "absent") {
         : "FLAGGED";
   const [sheet] = await until(
     () =>
-      pg()`select id,status from assessment.sheets where candidate_id=${row.candidate_id}::uuid`,
-    (r) => r[0]?.status === expected,
+      pg()`select id,status from assessment.sheets where candidate_id=${row.candidate_id}::uuid order by created_at desc`,
+    (r) =>
+      r.length > beforeSheets.n && r[0]?.status === expected,
     expected,
   );
   const [scores] =
-    await pg()`select count(*)::int n from assessment.scores where candidate_id=${row.candidate_id}::uuid`;
+    await pg()`select count(*)::int n from assessment.scores where sheet_id=${sheet.id}::uuid`;
   assert.equal(scores.n, 0);
   if (kind === "absent") {
     await request("/api/exam/admin/attendance", admin, {
@@ -747,12 +765,34 @@ async function sheetReview(kind: "unreadable" | "corrupt" | "absent") {
       status: "PRESENT",
       markedAt: new Date(Date.now() + 1000).toISOString(),
     });
-  } else {
-    await request("/api/assess/admin/sheets/" + sheet.id + "/resolve", admin, {
-      responses: "A".repeat(150),
-      note: "Manual review of generated demonstration sheet",
-    });
+    await until(
+      () => pg()`select status from assessment.sheets where id=${sheet.id}::uuid`,
+      (r) => ["EXTRACTED", "SCORED"].includes(r[0]?.status),
+      "resolution",
+    );
+    return;
   }
+  // Rerun safety: if this candidate already has a scored sheet (e.g. from the
+  // publication scenario), resolving this copy would score them twice.
+  // Disposition it as a quarantined duplicate instead.
+  const [other] =
+    await pg()`select id from assessment.sheets where candidate_id=${row.candidate_id}::uuid and shift_id=${row.shift_id}::uuid and status='SCORED' and id<>${sheet.id}::uuid limit 1`;
+  if (other) {
+    await request("/api/assess/admin/sheets/" + sheet.id + "/status", admin, {
+      status: "QUARANTINED",
+      reason: "Duplicate copy of an already-scored sheet for this candidate",
+    });
+    await until(
+      () => pg()`select status from assessment.sheets where id=${sheet.id}::uuid`,
+      (r) => r[0]?.status === "QUARANTINED",
+      "duplicate disposition",
+    );
+    return;
+  }
+  await request("/api/assess/admin/sheets/" + sheet.id + "/resolve", admin, {
+    responses: "A".repeat(150),
+    note: "Manual review of generated demonstration sheet",
+  });
   await until(
     () => pg()`select status from assessment.sheets where id=${sheet.id}::uuid`,
     (r) => ["EXTRACTED", "SCORED"].includes(r[0]?.status),
@@ -832,10 +872,127 @@ async function eventVersioning() {
     await bus.close();
   }
 }
+// Bring the cohort back to a publishable state after earlier scenarios have
+// superseded keys or left review items (matters when the suite is rerun):
+// FINAL key per shift, a scored sheet for every PRESENT roster candidate,
+// and duplicate review copies dispositioned. Returns current FINAL keys.
+async function healCohort(
+  admin: string,
+  scan: string,
+): Promise<Record<string, string>> {
+  const roster =
+    await pg()`select a.candidate_id,a.application_id,a.centre_id,cs.shift_id from examination.allocations a join examination.centre_shifts cs on cs.id=a.centre_shift_id where a.run_id=(select active_run_id from examination.allocation_state limit 1) order by a.candidate_id`;
+  const groups = new Map<string, any[]>();
+  for (const row of roster) {
+    await request("/api/exam/admin/attendance", admin, {
+      centreId: row.centre_id,
+      shiftId: row.shift_id,
+      candidateId: row.candidate_id,
+      status: "PRESENT",
+    });
+    const [sheet] =
+      await pg()`select id from assessment.sheets where candidate_id=${row.candidate_id}::uuid and shift_id=${row.shift_id}::uuid and status='SCORED' limit 1`;
+    if (sheet) continue;
+    const group = row.centre_id + ":" + row.shift_id;
+    const list = groups.get(group) || [];
+    list.push({
+      candidateId: row.candidate_id,
+      applicationId: row.application_id,
+      responses: "A".repeat(150),
+    });
+    groups.set(group, list);
+  }
+  let groupNumber = 0;
+  for (const [group, sheets] of groups) {
+    const [centreId, shiftId] = group.split(":");
+    await request("/sim/hub/upload", undefined, {
+      hubId: "publish-hub",
+      batchKey: `heal-${seed}-${Date.now()}-${groupNumber++}`,
+      centreId,
+      shiftId,
+      sheets,
+      token: scan,
+    });
+  }
+  if (groups.size) {
+    await until(
+      () =>
+        pg()`select count(*)::int n from assessment.sheets where status in ('EXTRACTED','SCORED')`,
+      (rows) => rows[0].n >= roster.length,
+      "healed sheet cohort",
+      120000,
+    );
+  }
+  // Dedupe scored sheets: exactly one SCORED sheet per candidate+shift may
+  // stand (earliest wins); extras are quarantined as duplicates.
+  const dupScored =
+    await pg()`select id,candidate_id from (select id,candidate_id,row_number() over (partition by candidate_id,shift_id order by created_at,id) rn from assessment.sheets where status='SCORED') t where rn>1`;
+  for (const s of dupScored) {
+    await request("/api/assess/admin/sheets/" + s.id + "/status", admin, {
+      status: "QUARANTINED",
+      reason: "Duplicate scored sheet; earliest sheet for this candidate stands",
+    });
+  }
+  // Disposition leftover review copies whose candidate already has a scored sheet.
+  const stuck =
+    await pg()`select id,candidate_id from assessment.sheets where status='MANUAL_REVIEW'`;
+  for (const s of stuck) {
+    const [scored] =
+      await pg()`select id from assessment.sheets where candidate_id=${s.candidate_id}::uuid and status='SCORED' limit 1`;
+    if (scored) {
+      await request("/api/assess/admin/sheets/" + s.id + "/status", admin, {
+        status: "QUARANTINED",
+        reason: "Duplicate copy of an already-scored sheet for this candidate",
+      });
+    }
+  }
+  // Wait for flagged/extracted leftovers to settle into SCORED (attendance
+  // healing above unflags absent sheets via the assessment consumer).
+  await until(
+    () =>
+      pg()`select count(*)::int n from assessment.sheets where status not in ('SCORED','QUARANTINED')`,
+    (rows) => rows[0].n === 0,
+    "healed unresolved sheets",
+    120000,
+  );
+  const { shifts } = await request("/api/exam/public/setup");
+  const keyVersions: Record<string, string> = {};
+  for (const shift of shifts) {
+    const [latest] =
+      await pg()`select id,status from assessment.answer_keys where shift_id=${shift.id}::uuid and status='FINAL' order by version desc limit 1`;
+    if (latest) {
+      keyVersions[shift.id] = latest.id;
+      continue;
+    }
+    const { key } = await request("/api/assess/admin/keys", admin, {
+      shiftId: shift.id,
+      questions: Array.from({ length: 150 }, (_, i) => ({
+        questionNo: i + 1,
+        acceptedAnswers: ["A"],
+        dropped: false,
+      })),
+    });
+    await request("/api/assess/admin/keys/" + key.id + "/publish", admin, {
+      status: "FINAL",
+    });
+    keyVersions[shift.id] = key.id;
+  }
+  await until(
+    () =>
+      pg()`select count(*)::int n from result.raw_scores where key_version_id=any(${Object.values(keyVersions)}::uuid[])`,
+    (rows) => rows[0].n >= roster.length,
+    "healed score projection",
+    120000,
+  );
+  return keyVersions;
+}
+
 async function correctedRevision() {
   await publication();
   const admin = await login("admin"),
+    scan = await login("scan"),
     candidate = await login("cand001");
+  const keyVersions = await healCohort(admin, scan);
   const before = await request("/api/result/me", candidate);
   const [revision] =
     await pg()`select r.normalisation_id,n.key_versions from result.result_revisions r join result.normalisations n on n.id=r.normalisation_id where r.id=${before.revision.id}::uuid`;
@@ -852,7 +1009,7 @@ async function correctedRevision() {
       "/api/result/admin/normalisations/recompute",
       admin,
       {
-        keyVersions: revision.key_versions,
+        keyVersions,
         overrides: [{ shiftId: shift.shift_id, mean: Number(shift.mean) + 2 }],
         reason: "Corrected shift normalisation",
         activate: true,

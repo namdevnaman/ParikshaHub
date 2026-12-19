@@ -28,6 +28,7 @@ import {
   asyncHandler,
   badRequest,
   conflict,
+  isDemo,
   makeEvent,
   newId,
   notFound,
@@ -66,6 +67,27 @@ const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
 });
+
+// One-click demo sign-in (DEMO_MODE only): the login screen lists every demo
+// user and a click signs straight in. Allowlist mirrors scripts/seed.ts.
+const DEMO_EMAILS = new Set([
+  "admin@pariksha.local",
+  "result@pariksha.local",
+  "finance@pariksha.local",
+  "scan@pariksha.local",
+  "reviewer@pariksha.local",
+  "expert@pariksha.local",
+  "helpdesk@pariksha.local",
+  "dept@pariksha.local",
+  "dept-finance@pariksha.local",
+  "candidate@pariksha.local",
+]);
+const demoLoginSchema = z.object({ email: z.string().email().max(200) });
+
+export function isDemoEmail(email: string): boolean {
+  const e = email.trim().toLowerCase();
+  return DEMO_EMAILS.has(e) || /^cand\d{3,}@pariksha\.local$/.test(e);
+}
 
 const patchSchema = z.object({
   personal: z
@@ -229,6 +251,35 @@ router.post(
       token,
       user: authUser(user, candidate?.id),
     });
+  }),
+);
+
+router.post(
+  "/api/app/auth/demo-login",
+  asyncHandler(async (req, res) => {
+    if (!isDemo()) {
+      throw new ApiError(404, "NOT_FOUND", "Demo sign-in is disabled");
+    }
+    const body = demoLoginSchema.parse(req.body);
+    const email = body.email.trim().toLowerCase();
+    if (!isDemoEmail(email)) {
+      throw new ApiError(403, "FORBIDDEN", "Not a demo user");
+    }
+    const rows = await db().select().from(users).where(eq(users.email, email)).limit(1);
+    const user = rows[0];
+    if (!user) throw notFound("Demo user not found — run pnpm db:seed");
+    const candidate = await loadCandidateForUser(user.id);
+    await db().update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    const token = signToken({
+      sub: user.id,
+      role: user.role as Role,
+      name: user.name,
+      email: user.email,
+      candidateId: candidate?.id,
+      departmentId: user.departmentId || undefined,
+    });
+    setAuthCookie(res, token);
+    res.json({ token, user: authUser(user, candidate?.id) });
   }),
 );
 

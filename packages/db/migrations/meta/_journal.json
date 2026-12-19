@@ -8,6 +8,13 @@
       "when": 1797603956566,
       "tag": "0000_last_grim_reaper",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797658768651,
+      "tag": "0001_faulty_scarlet_spider",
+      "breakpoints": true
     }
   ]
 }

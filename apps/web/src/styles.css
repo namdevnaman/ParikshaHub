@@ -262,6 +262,86 @@ textarea {
   font-weight: 500;
   padding: 8px 8px;
 }
+.user-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+}
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+.user-card:hover:not(:disabled) {
+  border-color: var(--brand);
+  transform: translateX(2px);
+}
+.user-card:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.user-card:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.user-card-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.user-card-text strong {
+  font-size: 14px;
+}
+.user-card-text span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.user-card-text .mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-card-arrow {
+  flex: none;
+  color: var(--muted);
+}
+.login-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .user-card {
+    transition: none;
+  }
+  .user-card:hover:not(:disabled) {
+    transform: none;
+  }
+}
 .shell {
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);

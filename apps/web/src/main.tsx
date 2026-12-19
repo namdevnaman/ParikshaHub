@@ -26,18 +26,26 @@ import "./styles.css";
 
 type Data = Record<string, any>;
 type User = { name: string; email: string; role: string };
-const password = "Pariksha@2026";
-const roles = [
-  ["candidate", "Candidate"],
-  ["admin", "Examination administrator"],
-  ["finance", "Finance officer"],
-  ["scan", "Scanning operator"],
-  ["reviewer", "Answer sheet reviewer"],
-  ["expert", "Subject expert"],
-  ["result", "Result administrator"],
-  ["dept", "Recruiting department"],
-  ["helpdesk", "Helpdesk"],
+const DEMO_USERS: Array<{ email: string; name: string; role: string }> = [
+  { email: "candidate@pariksha.local", name: "Demo Candidate", role: "Candidate" },
+  { email: "admin@pariksha.local", name: "Ananya Verma", role: "Examination administrator" },
+  { email: "result@pariksha.local", name: "Raghav Menon", role: "Result administrator" },
+  { email: "finance@pariksha.local", name: "Meera Iyer", role: "Finance officer" },
+  { email: "scan@pariksha.local", name: "Vikram Das", role: "Scanning operator" },
+  { email: "reviewer@pariksha.local", name: "Sana Qureshi", role: "Answer sheet reviewer" },
+  { email: "expert@pariksha.local", name: "Dr. Arjun Rao", role: "Subject expert" },
+  { email: "helpdesk@pariksha.local", name: "Priya Nair", role: "Helpline" },
+  { email: "dept@pariksha.local", name: "Home Department Cell", role: "Recruiting department · DEP01" },
+  { email: "dept-finance@pariksha.local", name: "Finance Department Cell", role: "Recruiting department · DEP02" },
 ];
+const initials = (name: string) =>
+  name
+    .replace(/^Dr\.\s*/, "")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
 const roleLabel = (role: string) =>
   role
     .toLowerCase()
@@ -287,32 +295,49 @@ function Action({
   );
 }
 function Login({ onLogin }: { onLogin: (u: User) => void }) {
-  const [register, setRegister] = useState(false),
-    [email, setEmail] = useState(""),
+  const [mode, setMode] = useState<"pick" | "password" | "register">("pick");
+  const [email, setEmail] = useState(""),
     [pass, setPass] = useState(""),
     [error, setError] = useState(""),
+    [busyEmail, setBusyEmail] = useState<string | null>(null),
     [busy, setBusy] = useState(false);
+  const register = mode === "register";
+  async function enter(resp: Data) {
+    sessionStorage.setItem("ph-token", resp.token);
+    onLogin(resp.user);
+  }
+  async function pick(email: string) {
+    setBusyEmail(email);
+    setError("");
+    try {
+      await enter(await api("/api/app/auth/demo-login", "POST", { email }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusyEmail(null);
+    }
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setError("");
     const form = new FormData(e.currentTarget);
     try {
-      const resp = await api(
-        "/api/app/auth/" + (register ? "register" : "login"),
-        "POST",
-        register
-          ? {
-              email,
-              password: pass,
-              name: form.get("name"),
-              dob: form.get("dob"),
-              phone: form.get("phone"),
-            }
-          : { email, password: pass },
+      await enter(
+        await api(
+          "/api/app/auth/" + (register ? "register" : "login"),
+          "POST",
+          register
+            ? {
+                email,
+                password: pass,
+                name: form.get("name"),
+                dob: form.get("dob"),
+                phone: form.get("phone"),
+              }
+            : { email, password: pass },
+        ),
       );
-      sessionStorage.setItem("ph-token", resp.token);
-      onLogin(resp.user);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -344,13 +369,50 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
       </aside>
       <main className="login-main">
         <div className="signin">
-          <h2>{register ? "Create an account" : "Welcome to ParikshaHub"}</h2>
+          <h2>
+            {register
+              ? "Create an account"
+              : mode === "password"
+                ? "Sign in with password"
+                : "Who is signing in?"}
+          </h2>
           <p className="muted">
             {register
               ? "Register to start your examination application."
-              : "Sign in to access your recruitment workspace."}
+              : mode === "password"
+                ? "For a registered account outside the demo users below."
+                : "Pick a user — you go straight to their workspace. No password to type."}
           </p>
-          <form onSubmit={submit}>
+          {mode === "pick" ? (
+            <>
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+              <div className="user-grid">
+                {DEMO_USERS.map((u) => (
+                  <button
+                    key={u.email}
+                    className="user-card"
+                    disabled={busyEmail !== null}
+                    onClick={() => pick(u.email)}
+                  >
+                    <span className="avatar" aria-hidden="true">
+                      {initials(u.name)}
+                    </span>
+                    <span className="user-card-text">
+                      <strong>{u.name}</strong>
+                      <span>{u.role}</span>
+                      <span className="mono">{u.email}</span>
+                    </span>
+                    <ArrowRight size={16} className="user-card-arrow" />
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <form onSubmit={submit}>
             {register && (
               <>
                 <label>
@@ -398,29 +460,28 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
               {busy ? "Signing in…" : register ? "Create account" : "Sign in"}
               <ArrowRight size={17} />
             </button>
-          </form>
-          <button className="text-btn" onClick={() => setRegister(!register)}>
-            {register
-              ? "Already registered? Sign in"
-              : "New candidate? Create an account"}
-          </button>
-          <div className="demo">
-            <h3>Explore a demo workspace</h3>
-            <p>Choose a role to fill the demo credentials.</p>
-            <div className="role-grid">
-              {roles.map(([key, label]) => (
-                <button
-                  key={key}
-                  onClick={() => {
-                    setRegister(false);
-                    setEmail(key + "@pariksha.local");
-                    setPass(password);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            </form>
+          )}
+          <div className="login-links">
+            {mode !== "pick" && (
+              <button className="text-btn" onClick={() => { setMode("pick"); setError(""); }}>
+                ← Back to user list
+              </button>
+            )}
+            {mode === "pick" && (
+              <button className="text-btn" onClick={() => setMode("password")}>
+                Sign in with email &amp; password instead
+              </button>
+            )}
+            <button
+              className="text-btn"
+              onClick={() => {
+                setMode(register ? "pick" : "register");
+                setError("");
+              }}
+            >
+              {register ? "Back to sign in" : "New candidate? Create an account"}
+            </button>
           </div>
         </div>
       </main>

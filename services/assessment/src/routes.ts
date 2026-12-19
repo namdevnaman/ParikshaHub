@@ -1060,24 +1060,49 @@ export function createRouter(bus: Bus): Router {
       const body = sheetStatusSchema.parse(req.body || {});
       const [sheet] = await db().select().from(sheets).where(eq(sheets.id, req.params.id)).limit(1);
       if (!sheet) throw notFound("Sheet not found");
-      if (sheet.status === "SCORED") {
-        throw conflict("A scored sheet cannot be moved to the review queue; use a manual review action");
+      if (sheet.status === "SCORED" && body.status !== "QUARANTINED") {
+        throw conflict("A scored sheet cannot be moved to the review queue; only quarantine (duplicate disposition) is allowed");
       }
+      // SCORED -> QUARANTINED is the duplicate-sheet disposition: the sheet
+      // leaves the scored set (its score rows remain as history) so exactly
+      // one scored sheet per candidate can stand. Reason is mandatory.
       const prefix =
         body.status === "QUARANTINED"
           ? "quarantined_manual"
           : body.status === "FLAGGED"
             ? "flagged_manual"
             : "manual_review";
-      const [updated] = await db()
-        .update(sheets)
-        .set({
-          status: body.status,
-          reviewReason: `${prefix}: ${body.reason}`,
-          updatedAt: new Date(),
-        })
-        .where(eq(sheets.id, sheet.id))
-        .returning();
+      const updated = await db().transaction(async (tx: any) => {
+        const [row] = await tx
+          .update(sheets)
+          .set({
+            status: body.status,
+            reviewReason: `${prefix}: ${body.reason}`,
+            updatedAt: new Date(),
+          })
+          .where(eq(sheets.id, sheet.id))
+          .returning();
+        if (body.status === "QUARANTINED") {
+          await addOutbox(
+            tx,
+            assessmentOutbox,
+            assessmentEvent(
+              "sheet.quarantined",
+              {
+                sheetId: sheet.id,
+                candidateId: sheet.candidateId,
+                applicationId: sheet.applicationId,
+                shiftId: sheet.shiftId,
+                centreId: sheet.centreId,
+                reason: `${prefix}: ${body.reason}`,
+                previousStatus: sheet.status,
+              },
+              req.correlationId,
+            ),
+          );
+        }
+        return row;
+      });
       res.json({ sheet: mapSheet({ ...(updated as any), candidate_name: null, application_no: null } as SheetRow) });
     }),
   );

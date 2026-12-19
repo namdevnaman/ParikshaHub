@@ -55,9 +55,12 @@ export const obligations = paymentSchema.table(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("obligations_application_purpose")
-      .on(t.applicationId, t.purpose)
-      .where(sql`${t.applicationId} is not null`),
+    // One exam-fee obligation per application. Scoped to EXAM_FEE only: a
+    // candidate may owe several objection fees over time (one per objection,
+    // guarded by obligations_objection_purpose below).
+    uniqueIndex("obligations_application_exam_fee")
+      .on(t.applicationId)
+      .where(sql`${t.applicationId} is not null and ${t.purpose} = 'EXAM_FEE'`),
     uniqueIndex("obligations_objection_purpose")
       .on(t.objectionId, t.purpose)
       .where(sql`${t.objectionId} is not null`),

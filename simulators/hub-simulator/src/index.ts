@@ -85,14 +85,21 @@ const resumeSchema = z.object({
   token: z.string().optional(),
 });
 
-function blankPng(): Buffer {
+function blankPng(varyWith = ""): Buffer {
+  // Real blank scans never share identical bytes (sensor noise); vary the
+  // shade slightly so distinct sheets keep distinct checksums while still
+  // containing no decodable QR.
+  let h = 0;
+  for (const ch of varyWith) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const shade = 240 + (h % 12);
   const png = new PNG({ width: 260, height: 260 });
   for (let i = 0; i < png.data.length; i += 4) {
-    png.data[i] = 250;
-    png.data[i + 1] = 248;
-    png.data[i + 2] = 243;
+    png.data[i] = shade + 8;
+    png.data[i + 1] = shade + 6;
+    png.data[i + 2] = shade + 1;
     png.data[i + 3] = 255;
   }
+  png.data[(h % 997) * 4] = shade - 30;
   return PNG.sync.write(png);
 }
 
@@ -127,7 +134,7 @@ async function buildBatchBuffer(spec: UploadSpec): Promise<Buffer> {
       if (kind === "corrupt") {
         png = Buffer.from(`not-a-png::${sheet.candidateId}::${randomBytes(16).toString("hex")}`);
       } else if (kind === "unreadable") {
-        png = blankPng();
+        png = blankPng(sheet.candidateId + ":" + randomBytes(4).toString("hex"));
       } else {
         const payload = {
           v: 1,

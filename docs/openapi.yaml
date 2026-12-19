@@ -3688,6 +3688,61 @@
                 },
             },
         },
+      "/api/app/auth/demo-login":
+        {
+          "post":
+            {
+              "operationId": "post_api_app_auth_demo_login",
+              "summary": "One-click demo sign-in (DEMO_MODE only): issues a session token for a seeded demo user without a password. The login screen lists all demo users; clicking one signs straight in.",
+              "tags": ["application"],
+              "security": [],
+              "requestBody":
+                {
+                  "required": true,
+                  "content":
+                    {
+                      "application/json":
+                        {
+                          "schema":
+                            {
+                              "type": "object",
+                              "required": ["email"],
+                              "properties":
+                                {
+                                  "email":
+                                    {
+                                      "type": "string",
+                                      "format": "email",
+                                      "description": "Seeded demo user, e.g. admin@pariksha.local or cand001@pariksha.local",
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+              "responses":
+                {
+                  "200":
+                    {
+                      "description": "Signed in; body has { token, user } like /auth/login",
+                      "content":
+                        {
+                          "application/json":
+                            {
+                              "schema":
+                                {
+                                  "type": "object",
+                                  "additionalProperties": true,
+                                },
+                            },
+                        },
+                    },
+                  "401": { "description": "Authentication required" },
+                  "403": { "description": "Not a demo user" },
+                  "404": { "description": "Demo sign-in disabled (DEMO_MODE=false) or demo user not seeded" },
+                },
+            },
+        },
       "/api/app/auth/login":
         {
           "post":

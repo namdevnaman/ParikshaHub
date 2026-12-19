@@ -1,0 +1,2 @@
+DROP INDEX "payment"."obligations_application_purpose";--> statement-breakpoint
+CREATE UNIQUE INDEX "obligations_application_exam_fee" ON "payment"."obligations" USING btree ("application_id") WHERE "payment"."obligations"."application_id" is not null and "payment"."obligations"."purpose" = 'EXAM_FEE';
