@@ -9,7 +9,7 @@ import { env, getLogger, newId } from "@ph/core";
  *
  * - /api/app|pay|exam|assess|result|notify/*  -> the six services (path kept)
  * - /sim/pay|vendor|hub|departments/<rest>    -> simulator /sim/<rest>
- * - /health                                   -> aggregate health of everything
+ * - /health, /api/system/status               -> aggregate health of everything
  * - everything else                           -> the built React SPA (apps/web/dist)
  */
 const logger = getLogger("gateway");
@@ -172,7 +172,8 @@ async function healthPayload() {
 const app: Express = express();
 app.disable("x-powered-by");
 
-app.get("/health", async (_req, res) => {
+app.get(["/health", "/api/system/status"], async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   const payload = await healthPayload();
   const readyFile = process.env.DEMO_READY_FILE;
   if (readyFile && (!existsSync(readyFile) || !payload.ok)) {

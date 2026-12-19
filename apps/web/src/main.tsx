@@ -1719,7 +1719,7 @@ const adminPages: Record<string, string[]> = {
   DEPARTMENT: ["Selections"],
 };
 const panels: Record<string, [string, string][]> = {
-  Overview: [["/health", "Service health"]],
+  Overview: [["/api/system/status", "Service health"]],
   Applications: [
     ["/api/app/admin/stats", "Application statistics"],
     ["/api/app/admin/applications", "Applications"],
